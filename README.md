@@ -95,7 +95,8 @@ Klassische Skripte ohne Build-Schritt, geladen in der Reihenfolge aus `index.htm
 | `js/echt-view.js` | Echtzeitgefecht: Darstellung, Steuerung, Anzeige, Taktikpause |
 | `js/raum-core.js` | Freier Raumflug: Lage, Bewegung, Treffer und KI in drei Dimensionen, baut auf `echt-core.js` auf |
 | `js/raum-view.js` | Freier Raumflug: Kamera, Steuerung, Waffenwirkung, Anzeige |
-| `js/echt-fx.js` | Echtzeitgefecht: Explosionen, Feuer, Druckwellen, Modelle der Hindernisse |
+| `js/knall.js` | Explosionen aller Kampfarten: vorberechnete Feuerbälle, Funken, Trümmer, zerbrechende Schiffe |
+| `js/echt-fx.js` | Echtzeitgefecht: Druckwellen, Schiffsuntergang, Modelle der Hindernisse |
 | `js/echt-input.js` | Tastatur, Maus und Gamepad |
 | `js/models.js` | Baukasten, Materialien, Waffen und Gebäude; setzt die Schiffe zusammen |
 | `js/ship-kits.js`, `js/weapon-kits.js` | Baupläne und Farben der Schiffe, Baupläne der Waffen |

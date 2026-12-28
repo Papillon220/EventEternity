@@ -1,29 +1,5 @@
 'use strict';
-/* EventEternity – Feuer, Druckwellen und Hindernisse des Echtzeitgefechts */
-
-/* Feuerbälle und Rauch: flache Scheiben, deren Form der Shader aus Rauschen bildet und mit dem Alter zerfrisst */
-class Feuer {
-  constructor(scene, n = 260, raum = false) {
-    this.n = n; this.L = []; const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); g.index = p.index; g.setAttribute('position', p.attributes.position); g.setAttribute('uv', p.attributes.uv);
-    const A = (k, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.y = A('iY', 1); this.a = A('iA', 4); this.b = A('iB', 4); this.c = A('iC', 3); g.instanceCount = 0; this.g = g;
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: raum, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { n: { value: Feuer.rausch() } },
-      vertexShader: 'attribute vec4 iA,iB;attribute vec3 iC;attribute float iY;varying vec2 v;varying vec4 b;varying vec3 c;void main(){v=uv;b=iB;c=iC;float o=cos(iA.w),s=sin(iA.w);vec2 p=mat2(o,s,-s,o)*position.xz*iA.z;' + (raum ? 'vec4 q=viewMatrix*vec4(iA.x,iY,iA.y,1.);q.xy+=p;gl_Position=projectionMatrix*q;}' : 'p+=iA.xy;gl_Position=projectionMatrix*viewMatrix*vec4(p.x,iY,p.y,1.);}'),
-      fragmentShader: `varying vec2 v;varying vec4 b;varying vec3 c;uniform sampler2D n;void main(){vec2 p=v*2.-1.;float r=length(p),k=b.x;if(r>1.)discard;
-        float q=texture2D(n,v*.45+vec2(b.y,b.y*.37)+vec2(0.,k*.07)).r*.6+texture2D(n,v*1.15+vec2(b.y*.7,b.y)-p*k*.14).r*.4;
-        float d=smoothstep(1.,.45,r+(1.-q)*.55),e=smoothstep(k*1.02-.3,k*1.02+.1,q+(1.-r)*.2),a=d*e*b.w,h=clamp((1.-k*1.1)*(1.3-r*1.05)*(q*1.9-.18)*b.z,0.,1.5);
-        vec3 f=vec3(.045,.04,.04)*(.4+q)+mix(c*c*vec3(.9,.55,.55),c,smoothstep(.25,1.05,h))*(h*h*1.2+h*.24)+vec3(1.,.72,.38)*pow(h,3.5)*.55;gl_FragColor=vec4(f*a,a*.95);}` });
-    this.m = new THREE.Mesh(g, m); this.m.frustumCulled = false; this.m.renderOrder = 4; scene.add(this.m);
-  }
-  /* kachelbares Wolkenrauschen */
-  static rausch() { return Tex.make('ek_rausch', 256, 256, (g, W) => { const R = U.rng(77), D = g.createImageData(W, W), f = new Float32Array(W * W); let amp = 1, sum = 0; for (let z = 4; z <= 64; z *= 2) { const G_ = Array.from({ length: z * z }, () => R()); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const u = x / W * z, v = y / W * z, i = u | 0, j = v | 0, a = U.smooth(u - i), b = U.smooth(v - j), q = (m, n) => G_[(n % z) * z + m % z]; f[y * W + x] += amp * U.lerp(U.lerp(q(i, j), q(i + 1, j), a), U.lerp(q(i, j + 1), q(i + 1, j + 1), a), b); } sum += amp; amp *= .56; } for (let i = 0; i < f.length; i++) { const k = U.clamp((f[i] / sum - .5) * 1.9 + .5, 0, 1) * 255; D.data[i * 4] = D.data[i * 4 + 1] = D.data[i * 4 + 2] = k; D.data[i * 4 + 3] = 255; } g.putImageData(D, 0, 0); }); }
-  /* o: vx vz Bewegung, d Dauer, s0 s1 Größe, h Hitze (klein = Rauch), al Deckkraft, w Wartezeit */
-  auf(x, z, c, o) { if (this.L.length >= this.n) this.L.shift(); this.L.push(Object.assign({ x, z, c, y: 1.2, vx: 0, vy: 0, vz: 0, t: 0, d: .8, s0: 2, s1: 5, h: 1, al: 1, w: 0, r: U.rnd(6.28), vr: U.rnd(-.5, .5), s: U.rnd(9) }, o)); }
-  schritt(dt) {
-    const A = this.a.array, B = this.b.array, C = this.c.array; let j = 0; this.L = this.L.filter(p => p.t < p.d);
-    for (const p of this.L) { if (p.w > 0) { p.w -= dt; continue; } p.t += dt; const k = Math.min(1, p.t / p.d), e = 1 - Math.pow(1 - k, 2.4), b = Math.exp(-dt * 1.6); p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= b; p.vy *= b; p.vz *= b; this.y.array[j] = p.y; A[j * 4] = p.x; A[j * 4 + 1] = p.z; A[j * 4 + 2] = p.s0 + (p.s1 - p.s0) * e; A[j * 4 + 3] = p.r + p.vr * p.t; B[j * 4] = k; B[j * 4 + 1] = p.s; B[j * 4 + 2] = p.h; B[j * 4 + 3] = p.al * Math.min(1, p.t * 30 + .2); C[j * 3] = p.c.r; C[j * 3 + 1] = p.c.g; C[j * 3 + 2] = p.c.b; j++; }
-    this.g.instanceCount = j; this.y.needsUpdate = this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = true;
-  }
-}
+/* EventEternity – Druckwellen, Schiffsuntergang und Hindernisse des Echtzeitgefechts. Feuer und Trümmer stehen in knall.js */
 
 /* Modelle der Hindernisse, Bug in +x */
 const HindernisModell = {
@@ -37,7 +13,7 @@ const HindernisModell = {
 /* Erweitert die Ansicht aus echt-view.js */
 const EchtFX = {
   fxBau() {
-    const s = this.scene; this.feuer = new Feuer(s); this.lampen = [0, 1].map(() => { const l = new THREE.PointLight(0xffa050, 0, 60, 1.3); l.position.set(0, 6, 0); s.add(l); return { l, k: 0, t: 0, d: 1 }; }); this.wellen = []; this.obj = new Map(); this.zl = 0; this.stop = 0; this.kx = this.kz = 0; this.hm = 0;
+    const s = this.scene; this.knallBau(700, false); this.lampen = [0, 1].map(() => { const l = new THREE.PointLight(0xffa050, 0, 60, 1.3); l.position.set(0, 6, 0); s.add(l); return { l, k: 0, t: 0, d: 1 }; }); this.wellen = []; this.obj = new Map(); this.zl = 0; this.stop = 0; this.kx = this.kz = 0; this.hm = 0;
     const c = new THREE.Color(STARS[SYSTEMS[this.cfg.sys || 'thule'].star].light), h = this.cfg.music === 'ith' ? 0x1c6a64 : c.lerp(new THREE.Color(0x3050a0), .55).getHex(); for (let i = 0; i < 7; i++) { const m = Models.glow(h, U.rnd(90, 170)); m.material.opacity = U.rnd(.02, .045); m.position.set(U.rnd(-120, 120), -U.rnd(50, 90), U.rnd(-90, 90)); s.add(m); }
   },
   hindernisse() {
@@ -51,22 +27,17 @@ const EchtFX = {
   /* Kamera stößt gegen die Schussrichtung zurück */
   stoss(a, k) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; this.kx -= Math.cos(a) * k; this.kz -= Math.sin(a) * k; },
 
-  /* Explosion der Größe r. c Farbe, rauch 0..1, teile = brennende Splitter */
-  explosion(x, z, r, o = {}) {
-    const F = this.feuer, c = o.c || EF.expl, B = this.B, gr = r > 4, n = gr ? 7 + Math.min(7, r * .6) | 0 : 3, vx = o.vx || 0, vz = o.vz || 0; F.auf(x, z, c, { s0: r * .9, s1: r * 2.8, d: .5 + r * .06, h: 1.45, vx, vz }); if (gr) F.auf(x, z, c, { s0: r * .5, s1: r * 2, d: .8 + r * .07, h: 1.25, vx, vz, w: .05 });
-    for (let i = 0; i < n; i++) { const a = U.rnd(6.28), q = U.rnd(.15, .75) * r, v = r * U.rnd(.5, 1.7); F.auf(x + Math.cos(a) * q * .5, z + Math.sin(a) * q * .5, c, { vx: vx + Math.cos(a) * v, vz: vz + Math.sin(a) * v, s0: r * U.rnd(.35, .6), s1: r * U.rnd(1, 1.7), d: U.rnd(.45, .8) + r * .05, h: U.rnd(1, 1.45), w: gr ? U.rnd(.09) : 0 }); }
-    if (gr && o.rauch !== 0) for (let i = 0; i < 4; i++) { const a = U.rnd(6.28); F.auf(x + Math.cos(a) * r * .5, z + Math.sin(a) * r * .5, c, { vx: vx + Math.cos(a) * r * .5, vz: vz + Math.sin(a) * r * .5, s0: r * .7, s1: r * 2.1, d: U.rnd(1.6, 2.6), h: .34, al: .55, w: .16 }); }
-    this.effekt(.2, k => { const q = 1 - k; B.glow.add(x, z, 0, r * 3.6 * (.6 + k), r * 3.6 * (.6 + k), c, .7 * q * q); if (k < .4) B.glow.add(x, z, 0, r * 1.6, r * 1.6, EF.weiss, 1.5 * (1 - k * 2.5)); if (gr) B.bolt.add(x, z, 0, r * 7 * q, r * .3 * q, c, 1.1 * q); });
-    this.effekt(gr ? .6 : .3, k => { const e = 1 - Math.pow(1 - k, 3); B.ring.add(x, z, 0, r * 3.1 * e + .3, r * 3.1 * e + .3, c, .55 * (1 - k) * (1 - k)); });
-    if (gr) { const N = o.teile === undefined ? 7 : o.teile; for (let i = 0; i < N; i++) this.splitter(x, z, c, r, vx, vz); this.welle(x, z, r * 3.4, Math.min(1, r / 9)); }
-    this.lampe(x, z, c, gr ? 3 + r * .35 : 1.4, gr ? .75 : .28); this.spark(new THREE.Vector3(x, .4, z), gr ? 46 : 10, c, r * 2.4, gr ? 1.1 : .5, gr ? .17 : .12);
-  },
-  /* brennendes Trümmerstück mit Feuerspur */
-  splitter(x, z, c, r, vx = 0, vz = 0) { const a = U.rnd(6.28), v = r * U.rnd(2, 4.4), d = U.rnd(.6, 1.3), m = new THREE.Mesh(this.chunk(), Mat.get('hull', 0x5a5650)), s = U.rnd(.35, 1.1) * Math.min(1.4, r / 6); this.fxg.add(m); let l = 0; this.effekt(d, (k, e) => { const q = d * (1 - Math.exp(-1.6 * k * d)) / (1.6 * d) * 1.9, X = x + (Math.cos(a) * v + vx) * q, Z = z + (Math.sin(a) * v + vz) * q; m.position.set(X, .6, Z); m.rotation.set(k * 11, k * 8, k * 5); m.scale.setScalar(s * (1 - k * .5)); this.B.glow.add(X, Z, 0, 2.6 * s * (1 - k), 2.6 * s * (1 - k), c, 1.6 * (1 - k)); if (e.t - l > .05) { l = e.t; this.feuer.auf(X, Z, c, { s0: s * 1.5, s1: s * 2.6, d: .5, h: 1.1 * (1 - k) + .25, al: .8 }); } }, () => this.fxg.remove(m)); },
+  /* die Bausteine aus knall.js, von oben gesehen */
+  glanz(p, s, c, k) { this.B.glow.add(p.x, p.z, 0, s, s, c, k); },
+  strich(p, d, l, w, c, k) { const q = Math.hypot(d.x, d.z); this.B.bolt.add(p.x, p.z, Math.atan2(d.z, d.x), Math.max(w, l * q), w, c, k); },
+  schein(p, s, c, k) { this.B.ring.add(p.x, p.z, 0, s, s, c, k); },
+  richtung: () => { const a = VR.zufall(), q = Math.hypot(a.x, a.z) || 1, w = Math.pow(q, .35) / q; return { x: a.x * w, y: a.y * .3, z: a.z * w }; },
+  /* o: c Farbe, vx vz Eigenbewegung, teile Trümmer, rauch 0 = ohne Rauch */
+  explosion(x, z, r, o = {}) { const c = o.c || EF.expl, gr = r > 4; this.knall({ x, y: 0, z }, r, Object.assign({ v: VR.neu(o.vx || 0, 0, o.vz || 0) }, o)); if (gr) this.welle(x, z, r * 3.4, Math.min(1, r / 9)); this.lampe(x, z, c, gr ? 3.5 + r * .4 : 1.4, gr ? 1.1 : .28); },
 
   /* ---------- je Bild ---------- */
   fxBild(dt, echt) {
-    const b = this.b, T = Gfx.t, B = this.B, F = this.feuer; for (const L of this.lampen) { if (L.t < L.d) { L.t += dt; L.l.intensity = L.k * Math.pow(Math.max(0, 1 - L.t / L.d), 1.6); } else L.l.intensity = 0; }
+    const b = this.b, T = Gfx.t, B = this.B, F = this.feuer; for (const L of this.lampen) { if (L.t < L.d) { L.t += dt; L.l.intensity = L.k * Math.pow(Math.max(0, 1 - L.t / L.d), 1.6) * (.82 + .18 * Math.sin(L.t * 47) * Math.sin(L.t * 31)); } else L.l.intensity = 0; }
     const v = this._w || (this._w = new THREE.Vector3()), W = Gfx.fin.uniforms.wl.value; this.wellen = this.wellen.filter(w => (w.t += dt) < w.d); for (let i = 0; i < 3; i++) { const w = this.wellen[i]; if (!w) { W[i].set(0, 0, 0, 0); continue; } const k = w.t / w.d; v.set(w.x, 0, w.z).project(Gfx.cam); W[i].set(v.x * .5 + .5, v.y * .5 + .5, w.r * (1 - Math.pow(1 - k, 2.2)) / this.orbit.c.h, w.k * (1 - k) * .022); }
     /* Triebwerksspuren, Rauch angeschlagener Schiffe */
     for (const o of this.m.values()) { const u = o.u; if (!o.g.visible) { continue; } const S = o.spur || (o.spur = []), hx = u.x - Math.cos(u.a) * u.L * .46, hz = u.z - Math.sin(u.a) * u.L * .46; if (dt > 0 && u.move) { o.spt = (o.spt || 0) - dt; if (o.spt <= 0) { o.spt = .035; S.push([hx, hz, U.clamp(Math.hypot(u.vx, u.vz) / (u.vmax || 1), 0, 1.6) * (.25 + .75 * Math.min(1, Math.abs(u.thr) + (u.eff.dash > 0 ? 1 : 0)))]); if (S.length > 18) S.shift(); } } const c = u.H.ith ? EF.ith : u.side === 'e' ? EF.expl : EF.blau, q = u.W * (u.eff.boost > 0 || u.eff.dash > 0 ? .62 : .34); for (let i = 1; i <= S.length; i++) { const p = S[i - 1], n = S[i] || [hx, hz, p[2]], dx = n[0] - p[0], dz = n[1] - p[1], l = Math.hypot(dx, dz), k = i / S.length; if (l > .02 && l < 9) B.beam.add((p[0] + n[0]) / 2, (p[1] + n[1]) / 2, Math.atan2(dz, dx), l * 1.12, q * (.4 + k * 1.6), c, k * k * .75 * p[2]); }
@@ -77,16 +48,16 @@ const EchtFX = {
       if (o.art === 'wache') { m.userData.dreh.rotation.y = -(o.a) - m.rotation.y; const c = o.side ? o.side === 'e' ? EF.rot : EF.blau : EF.grau, G_ = OBJEKT.wache; B.ring.add(o.x, o.z, 0, G_.nah * 2, G_.nah * 2, c, o.side ? .16 : .3); B.ring.add(o.x, o.z, 0, 5.6, 5.6, c, .7); if (Math.abs(o.q) > .02 && Math.abs(o.q) < 1) for (let i = 0; i < 24 * Math.abs(o.q); i++) { const a = i / 24 * 6.283 - 1.571; B.bolt.add(o.x + Math.cos(a) * 3.8, o.z + Math.sin(a) * 3.8, a + 1.571, 1, .4, o.q > 0 ? EF.blau : EF.rot, 1.8); } } }
     for (const z of b.zaeune) if (b.zaunAn(z)) { const dx = z.b.x - z.a.x, dz = z.b.z - z.a.z, l = Math.hypot(dx, dz), a = Math.atan2(dz, dx), x = z.a.x + dx / 2, y = z.a.z + dz / 2; B.beam.add(x, y, a, l, 3.4, EF.gold, .5 + .12 * Math.sin(T * 9)); B.beam.add(x, y, a, l, .7, EF.gold, 1.2); this.zick(z.a.x, z.a.z, z.b.x, z.b.z, EF.gold, .13, 1.1); for (const p of [z.a, z.b]) B.glow.add(p.x, p.z, 0, 4.4, 4.4, EF.gold, .9); }
     for (const s of b.strudel) { for (let i = 0; i < 42; i++) { const k = ((i / 42) + T * .16) % 1, q = s.r * (1 - k), a = i * 2.4 + k * 7; B.bolt.add(s.x + Math.cos(a) * q, s.z + Math.sin(a) * q, a + 1.9, 2.6 * (1 - k) + .7, .26, k > .6 ? EF.weiss : EF.lila, k * 1.3); } B.glow.add(s.x, s.z, 0, s.r * 1.7, s.r * 1.7, EF.lila, .4); B.disc.add(s.x, s.z, 0, 3.6, 3.6, EF.dunkel, 1); B.ring.add(s.x, s.z, 0, 4.6, 4.6, EF.lila, 1.5); }
-    if (dt > 0) for (const f of b.felder) if (f.glut > 0) { const k = Math.min(1, f.glut); f.fz = (f.fz || 0) - dt; while (f.fz <= 0) { f.fz += .03; const a = U.rnd(6.28), q = Math.sqrt(U.rnd()) * f.r * .9; F.auf(f.x + Math.cos(a) * q, f.z + Math.sin(a) * q, EF.expl, { vx: U.rnd(-2, 2), vz: U.rnd(-2, 2), s0: f.r * .2, s1: f.r * U.rnd(.5, .8), d: U.rnd(.6, 1), h: 1.15 * k, al: .75 }); } if (Math.random() < dt * 5) this.lampe(f.x, f.z, EF.expl, 4, .4); }
+    if (dt > 0) for (const f of b.felder) if (f.glut > 0) { const k = Math.min(1, f.glut); f.fz = (f.fz || 0) - dt; while (f.fz <= 0) { f.fz += .03; const a = U.rnd(6.28), q = Math.sqrt(U.rnd()) * f.r * .9; F.auf(f.x + Math.cos(a) * q, f.z + Math.sin(a) * q, EF.expl, { vx: U.rnd(-2, 2), vz: U.rnd(-2, 2), s0: f.r * .4, s1: f.r * U.rnd(.7, 1.15), d: U.rnd(.8, 1.5), h: U.rnd(.72, 1.1) * k, al: .6 }); } if (Math.random() < dt * 5) this.lampe(f.x, f.z, EF.expl, 4, .4); }
     for (const k of b.kapseln) { const c = { schild: EF.blau, energie: EF.gold, taktik: EF.gruen }[k.art], p = k.t < 4 && T * 5 % 1 < .4 ? .3 : 1; B.glow.add(k.x, k.z, 0, 5, 5, c, .8 * p); B.ring.add(k.x, k.z, 0, 3 + Math.sin(T * 4) * .3, 3 + Math.sin(T * 4) * .3, c, 1.2 * p); for (let i = 0; i < 2; i++) B.bolt.add(k.x, k.z, T * 2 + i * 1.571, 2, .5, c, 2 * p); }
     /* Schiffe im Untergang */
-    for (const o of this.m.values()) if (o.tod) this.sterben(o, dt); F.schritt(dt); const e = Math.exp(-echt * 13); this.kx *= e; this.kz *= e; this.hm = Math.max(0, this.hm - echt);
+    for (const o of this.m.values()) if (o.tod) this.sterben(o, dt); this.knallBild(dt); const e = Math.exp(-echt * 13); this.kx *= e; this.kz *= e; this.hm = Math.max(0, this.hm - echt);
   },
   /* Untergang: das Schiff treibt weiter, bricht in Folgeexplosionen und vergeht dann in einer großen */
   sterben(o, dt) {
     const D = o.tod, u = o.u, c = u.H.ith ? EF.ith : EF.expl; D.t += dt; u.x += u.vx * dt; u.z += u.vz * dt; u.vx *= Math.exp(-dt * .5); u.vz *= Math.exp(-dt * .5); u.a += D.va * dt; o.g.position.set(u.x, 0, u.z); o.g.rotation.y = -u.a; o.m.rotation.x += D.va * dt * .7; D.n -= dt;
     if (D.n <= 0 && D.t < D.d) { D.n = U.rnd(.05, .13); const p = U.rnd(-.42, .42) * u.L, q = U.rnd(-.35, .35) * u.W, x = u.x + Math.cos(u.a) * p - Math.sin(u.a) * q, z = u.z + Math.sin(u.a) * p + Math.cos(u.a) * q, [pan, v] = this.ton(x, z); this.explosion(x, z, U.rnd(.9, 1.5) + u.L * .11, { c, vx: u.vx * .6, vz: u.vz * .6 }); Snd.fxAt('hull', pan, v * .7, .06); }
-    if (D.t < D.d) return; o.tod = null; o.g.visible = false; const L = u.L, r = 3.6 + L * .85, [pan, v] = this.ton(u.x, u.z); this.explosion(u.x, u.z, r, { c, teile: 8 + L * 1.2 | 0, vx: u.vx * .5, vz: u.vz * .5 }); this.spark(new THREE.Vector3(u.x, .4, u.z), 120, c, 16, 1.6, .2); this.spark(new THREE.Vector3(u.x, .4, u.z), 60, 0xffe0b0, 8, 2.2, .13); Snd.knall(pan, Math.max(.35, v), U.clamp(L / 9, .5, 1.6)); if (u.H.ith) Snd.fxAt('ith', pan, v * .8, .2); this.wackel(U.clamp(v * (.5 + L * .1), 0, 1.6));
+    if (D.t < D.d) return; o.tod = null; o.g.visible = false; const L = u.L, r = 3.6 + L * .85, [pan, v] = this.ton(u.x, u.z); this.explosion(u.x, u.z, r, { c, teile: 6 + L * .9 | 0, vx: u.vx * .5, vz: u.vz * .5 }); this.zerbrich(o, r, VR.neu(u.vx * .5, 0, u.vz * .5), c); Snd.knall(pan, Math.max(.35, v), U.clamp(L / 9, .5, 1.6)); if (u.H.ith) Snd.fxAt('ith', pan, v * .8, .2); this.wackel(U.clamp(v * (.5 + L * .1), 0, 1.6));
     if (L > 9) for (let i = 0; i < 3; i++) this.effekt(.28 + i * .22, () => {}, () => { const a = U.rnd(6.28); if (!this.closed) this.explosion(u.x + Math.cos(a) * L * .35, u.z + Math.sin(a) * L * .35, r * .6, { c }); });
   },
   on_kill({ u }) { const o = this.m.get(u.id); if (!o) return; o.lab.vis = false; o.sh.visible = false; o.ring.visible = false; o.tod = { t: 0, n: 0, d: u.boss || u.rad ? 1.7 : .22 + u.L * .055, va: U.rnd(.7, 1.6) * (U.chance(.5) ? 1 : -1) * Math.min(1, 6 / u.L) }; },
@@ -95,7 +66,7 @@ const EchtFX = {
   on_objtot({ o }) { const [p, v] = this.ton(o.x, o.z); if (o.art === 'tank') { Snd.knall(p, Math.max(.3, v), 1.1); return; } this.explosion(o.x, o.z, o.art === 'wache' ? 5.5 : 4.2, { c: o.art === 'pylon' ? EF.gold : EF.expl }); Snd.knall(p, v, .7); this.wackel(v * .4); },
   on_bruch({ f, neu }) {
     const i = this.fels.findIndex(x => x.f === f); if (i >= 0) { this.scene.remove(this.fels[i].m); this.fels.splice(i, 1); } const ith = this.cfg.music === 'ith', col = ith ? 0x46505a : 0x665a4e, bau = (q, s) => { const m = Models.asteroid(U.int(1, 7), q.r * 1.04, col); m.rotation.set(U.rnd(6), U.rnd(6), 0); this.scene.add(m); this.fels.push({ f: q, m, v: U.rnd(-.9, .9) }); }; neu.forEach(bau);
-    const st = new THREE.Color(ith ? 0x35424c : 0x6a5238); for (let j = 0; j < 7; j++) { const a = U.rnd(6.28), v = f.r * U.rnd(.4, 1.6); this.feuer.auf(f.x + Math.cos(a) * f.r * .3, f.z + Math.sin(a) * f.r * .3, st, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, s0: f.r * .7, s1: f.r * U.rnd(1.3, 2.1), d: U.rnd(.8, 1.5), h: .5, al: .7 }); }
+    const st = new THREE.Color(ith ? 0x35424c : 0x6a5238); for (let j = 0; j < 7; j++) { const a = U.rnd(6.28), v = f.r * U.rnd(.4, 1.6); this.feuer.auf(f.x + Math.cos(a) * f.r * .3, f.z + Math.sin(a) * f.r * .3, st, { vx: Math.cos(a) * v, vz: Math.sin(a) * v, s0: f.r * .9, s1: f.r * U.rnd(1.6, 2.6), d: U.rnd(1.3, 2.4), h: -1, al: .8 }); }
     for (let j = 0; j < 9; j++) { const m = Models.asteroid(j, U.rnd(.12, .34) * Math.min(1.6, f.r * .4), col), a = U.rnd(6.28), v = U.rnd(5, 15), d = U.rnd(.7, 1.5); this.fxg.add(m); const s = m.scale.x; this.effekt(d, k => { m.position.set(f.x + Math.cos(a) * v * k * d, .3, f.z + Math.sin(a) * v * k * d); m.rotation.set(k * 9, k * 7, 0); m.scale.setScalar(s * (1 - k * k)); }, () => this.fxg.remove(m)); }
     this.spark(new THREE.Vector3(f.x, .4, f.z), 26, 0xc0a080, f.r * 3, .8, .11); const [p, v] = this.ton(f.x, f.z); Snd.knall(p, v * .7, .45); this.wackel(v * .15);
   },

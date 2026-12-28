@@ -92,13 +92,13 @@ const Gfx = {
   /* Der Planeten-Shader braucht je nach Treiber mehrere Sekunden. Er wird deshalb beim Titelbild nebenläufig
      übersetzt (KHR_parallel_shader_compile). Der Browser hält das Ergebnis vor, three.js bekommt es später sofort. */
   warm() {
-    if (this.warmed || !this.r.getContext().getExtension('KHR_parallel_shader_compile')) return; this.warmed = true; const s = new THREE.Scene(); s.add(this.planet('barren', 1, 1)); this.ahead(s); let i = 0;
+    if (this.warmed || !this.r.getContext().getExtension('KHR_parallel_shader_compile')) return; this.warmed = true; const s = new THREE.Scene(); s.add(this.planet('barren', 1, 1)); this.ahead(s); Feuer.vorbereiten(); this.ahead(Feuer.sz); let i = 0;
     /* danach die Schiffsmaterialien unter dem Licht von Hangar und Weltraum, eins nach dem anderen */
     const rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), jobs = [], out = new THREE.Scene(); out.environment = this.skyFor('kairos').env; sunRig(out, 0xffffff, new THREE.Vector3(1, 1, 1)); const geo = new THREE.BoxGeometry(); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3));
     const step = () => {
       if (!this.ready()) return setTimeout(step, 250); /* der Planeten-Shader hat Vorrang */
       if (!jobs.length) { if (!HangarView.scene) HangarView.build(); for (const [z, L] of [[HangarView.scene, ['hull', 'glass', 'decal', 'lit', 'gold', 'film', 'wand']], [out, ['hull', 'glass', 'decal', 'lit', 'rock', 'gold', 'film', 'ith']]]) for (const k of L) jobs.push([z, k]); }
-      const [z, k] = jobs[i++], m = Mat.get(k === 'wand' ? 'lit' : k, 0x808080, .5).clone(); if (k === 'wand') m.side = THREE.BackSide; const q = new THREE.Scene(); q.environment = z.environment; z.traverse(o => { if (o.isLight) q.add(o.clone()); }); q.add(new THREE.Mesh(geo, m)); const old = this.r.getRenderTarget(); this.r.setRenderTarget(rt); this.ahead(q); this.r.setRenderTarget(old); if (i < jobs.length) setTimeout(step, 90); else rt.dispose();
+      const [z, k] = jobs[i++], m = Mat.get(k === 'wand' ? 'lit' : k, 0x808080, .5).clone(); if (k === 'wand') m.side = THREE.BackSide; const q = new THREE.Scene(); q.environment = z.environment; z.traverse(o => { if (o.isLight) q.add(o.clone()); }); q.add(new THREE.Mesh(geo, m)); const old = this.r.getRenderTarget(); this.r.setRenderTarget(rt); this.ahead(q); this.r.setRenderTarget(old); if (i < jobs.length) setTimeout(step, 90); else { rt.dispose(); Feuer.leise(); }
     }; setTimeout(step, 700);
   },
   ready() { const p = this.warmP && this.warmP[0]; if (!p) return !!this.warmed || !this.r.getContext().getExtension('KHR_parallel_shader_compile'); return !!this.r.getContext().getProgramParameter(p, 0x91B1); },
