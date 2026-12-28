@@ -10,7 +10,8 @@ const UI = {
   /* laufende Echtzeitansicht: Draufsicht oder freier Flug */
   echt: () => RaumView.running ? RaumView : EchtView,
   toast(t, c = '') { const e = document.createElement('div'); e.className = 'toast ' + c; e.innerHTML = t; U.$('#toasts').appendChild(e); setTimeout(() => e.classList.add('out'), 5200); setTimeout(() => e.remove(), 5800); while (U.$('#toasts').children.length > 5) U.$('#toasts').firstChild.remove(); },
-  loadSet() { try { Object.assign(this.set, JSON.parse(localStorage.getItem(SAVE + 'set') || '{}')); } catch (e) { } this.applySet(); }, applySet() { Snd.vol.m = this.set.m; Snd.vol.s = this.set.s; Snd.voiceOn = this.set.voice; Snd.apply(); Gfx.setQuality(this.set.q); try { localStorage.setItem(SAVE + 'set', JSON.stringify(this.set)); } catch (e) { } },
+  /* Wer „Echtzeit“ gewählt hat, bevor es den Raumflug gab (ohne kv), wird einmal neu gefragt */
+  loadSet() { try { const s = JSON.parse(localStorage.getItem(SAVE + 'set') || '{}'); if (s.kampf === 'echt' && !s.kv) s.kampf = 'neu'; Object.assign(this.set, s, { kv: 1 }); } catch (e) { } this.applySet(); }, applySet() { Snd.vol.m = this.set.m; Snd.vol.s = this.set.s; Snd.voiceOn = this.set.voice; Snd.apply(); Gfx.setQuality(this.set.q); try { localStorage.setItem(SAVE + 'set', JSON.stringify(this.set)); } catch (e) { } },
 
   /* ---------- Modale Fenster ---------- */
   modal(html, cls = '') { const m = U.$('#modal'); m.innerHTML = `<div class="card ${cls}" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; const b = U.$('button:not([disabled])', m); if (b) b.focus({ preventScroll: true }); return m; },
