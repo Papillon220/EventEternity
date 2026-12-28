@@ -4,10 +4,10 @@
 
 const PIP_W = [.3, .5, .72, .92, 1.12];
 const TERRAIN = {
-  rock: { name: 'Asteroid', tip: 'Blockiert Flug und Schusslinie.' },
-  debris: { name: 'Trümmerfeld', tip: 'Deckung: 15 % schwerer zu treffen. Durchflug kostet +1 Bewegung.' },
-  gas: { name: 'Gasschleier', tip: '20 % schwerer zu treffen, aber Schilde laden hier nicht.' },
-  riss: { name: 'Zeitriss', tip: 'Wer hier seinen Zug beginnt: +2 Bewegung, +25 % Waffenenergie, −6 % Hülle.' },
+  rock: { name: TR('Asteroid'), tip: TR('Blockiert Flug und Schusslinie.') },
+  debris: { name: TR('Trümmerfeld'), tip: TR('Deckung: 15 % schwerer zu treffen. Durchflug kostet +1 Bewegung.') },
+  gas: { name: TR('Gasschleier'), tip: TR('20 % schwerer zu treffen, aber Schilde laden hier nicht.') },
+  riss: { name: TR('Zeitriss'), tip: TR('Wer hier seinen Zug beginnt: +2 Bewegung, +25 % Waffenenergie, −6 % Hülle.') },
 };
 
 class Battle {
@@ -54,7 +54,7 @@ class Battle {
       hp: side === 'e' ? hpMax : U.clamp(Math.round(ship.hp || hpMax), 1, hpMax), hpMax, sh: shMax, shMax, shDown: 0, regen: st.regen, hullRegen: st.hullRegen, arm: st.arm, move: st.move, tc: st.tc, eva: st.eva + (P.eva || 0), acc: st.acc + (P.aim || 0), crit: st.crit, wcap: st.wcap,
       dmgK: side === 'e' ? this.diff : 1, pips: { w: 2, s: 2, e: 2 }, mp: 0, en: 0, q: 0, r: 0, f: 0, moved: 0,
       weapons: ship.w.map((w, i) => w ? Object.assign(Ships.weapon(w), { slot: i, cdLeft: 0, ammoLeft: WEAPONS[w.id].ammo || Infinity }) : null).filter(Boolean),
-      abil: [{ id: 'drift', name: 'Fluglage-Assistent aus', cd: 3, cdLeft: 0, usesLeft: Infinity, tip: 'Dreht das Schiff ohne Kosten in eine beliebige Richtung.' }].concat(ship.u.filter(x => x && UTILS[x].act).map(x => Object.assign({ id: x, cdLeft: 0, usesLeft: UTILS[x].act.uses || Infinity }, UTILS[x].act))),
+      abil: [{ id: 'drift', name: TR('Fluglage-Assistent aus'), cd: 3, cdLeft: 0, usesLeft: Infinity, tip: TR('Dreht das Schiff ohne Kosten in eine beliebige Richtung.') }].concat(ship.u.filter(x => x && UTILS[x].act).map(x => Object.assign({ id: x, cdLeft: 0, usesLeft: UTILS[x].act.uses || Infinity }, UTILS[x].act))),
       pd: ship.u.includes('punktabwehr'), sub: { antrieb: Math.round(hpMax * .28), waffen: Math.round(hpMax * .28), schild: Math.round(hpMax * .28) }, eff: {}, drift: false,
     };
   }
@@ -109,7 +109,7 @@ class Battle {
     if (u.shDown) { if (--u.shDown === 0 && u.sub.schild > 0) { u.sh = Math.round(u.shMax * .25); await this.fx('shieldup', { u }); } }
     else if (this.terrain.get(HEX.key(u.q, u.r)) !== 'gas' && u.sub.schild > 0) u.sh = Math.min(u.shMax, Math.round(u.sh + u.shMax * (u.regen + .015) * u.pips.s / 2));
     if (u.hullRegen && u.hp < u.hpMax) { u.hp = Math.min(u.hpMax, Math.round(u.hp + u.hpMax * u.hullRegen)); }
-    if (u.eff.riss) { u.hp = Math.max(1, Math.round(u.hp - u.hpMax * .06)); this.log(`${u.name} gleitet durch den Zeitriss.`, 'ith'); }
+    if (u.eff.riss) { u.hp = Math.max(1, Math.round(u.hp - u.hpMax * .06)); this.log(TR`${u.name} gleitet durch den Zeitriss.`, 'ith'); }
     this.applyPips(u);
     await this.fx('turn', { u });
   }
@@ -128,7 +128,7 @@ class Battle {
     if (this.round > 1) {
       if (this.flee > 0 && --this.flee === 0) { this.end({ win: false, fled: true }); return; }
       if (this.obj.type === 'survive' && this.round > this.obj.n) { this.end({ win: true }); return; }
-      for (const w of this.cfg.waves || []) if (w.round === this.round) { this.spawn(w.units, 'e', true); this.order = this.order.concat(this.units.filter(u => !this.order.includes(u))); this.log(w.txt || 'Neue Kontakte auf dem Schirm.', 'bad'); }
+      for (const w of this.cfg.waves || []) if (w.round === this.round) { this.spawn(w.units, 'e', true); this.order = this.order.concat(this.units.filter(u => !this.order.includes(u))); this.log(w.txt || TR('Neue Kontakte auf dem Schirm.'), 'bad'); }
       if (this.round > 40) { this.end({ win: false, fled: true }); return; }
     }
     await this.fx('round', { n: this.round });
@@ -149,9 +149,9 @@ class Battle {
   /* ---- Feuer ---- */
   rear(u, t) { return HEX.off(t, t.f, u) > 119 && t.move > 0; }
   canFire(u, w, t, from = u, f = u.f) {
-    if (w.fired) return 'schon abgefeuert'; if (w.cdLeft) return 'lädt nach'; if (w.ammoLeft <= 0) return 'keine Munition'; if (w.en > u.en) return 'zu wenig Energie';
-    const d = Math.max(1, HEX.dist(from, t) - t.rad); if (d < w.r[0]) return 'zu nah'; if (d > w.r[1]) return 'außer Reichweite';
-    if (HEX.off(from, f, t) > ARC[w.arc].deg) return 'außerhalb des Feuerwinkels'; if (!this.los(from, t)) return 'kein Schussfeld'; return null;
+    if (w.fired) return TR('schon abgefeuert'); if (w.cdLeft) return TR('lädt nach'); if (w.ammoLeft <= 0) return TR('keine Munition'); if (w.en > u.en) return TR('zu wenig Energie');
+    const d = Math.max(1, HEX.dist(from, t) - t.rad); if (d < w.r[0]) return TR('zu nah'); if (d > w.r[1]) return TR('außer Reichweite');
+    if (HEX.off(from, f, t) > ARC[w.arc].deg) return TR('außerhalb des Feuerwinkels'); if (!this.los(from, t)) return TR('kein Schussfeld'); return null;
   }
   hitChance(u, w, t, sub, from = u) {
     const d = HEX.dist(from, t) - t.rad, cell = this.terrain.get(HEX.key(t.q, t.r));
@@ -186,10 +186,10 @@ class Battle {
     const apply = s => { if (s.hit && t.hp > 0) this.damage(t, w, s, sub); };
     await this.fx('fire', { u, w, t, shots, apply, rear });
     for (const s of shots) if (!s.done) apply(s);
-    if (w.eff === 'stasis' && shots.some(s => s.hit) && t.hp > 0) { t.eff.stasis = true; this.log(`${t.name}: Zeitfluss gestört.`, 'ith'); }
+    if (w.eff === 'stasis' && shots.some(s => s.hit) && t.hp > 0) { t.eff.stasis = true; this.log(TR`${t.name}: Zeitfluss gestört.`, 'ith'); }
     if (w.aoe && shots.some(s => s.hit)) for (const o of this.units) if (o !== t && o !== u && o.hp > 0 && HEX.dist(o, t) === 1) this.damage(o, w, { raw: w.dmg * .4 * u.dmgK }, null);
     const sum = shots.reduce((a, s) => a + s.sh + s.hu, 0);
-    this.log(`${u.name} → ${t.name}: ${w.name}, ${shots.filter(s => s.hit).length}/${w.shots} Treffer, ${Math.round(sum)} Schaden${rear ? ' (Heck)' : ''}.`, u.side === 'e' ? 'bad' : 'good');
+    this.log(TR`${u.name} → ${t.name}: ${w.name}, ${shots.filter(s => s.hit).length}/${w.shots} Treffer, ${Math.round(sum)} Schaden${rear ? TR(' (Heck)') : ''}.`, u.side === 'e' ? 'bad' : 'good');
     for (const x of this.units) if (x.hp <= 0 && !x.dead) await this.kill(x, u);
     this.check(); return true;
   }
@@ -197,13 +197,13 @@ class Battle {
     s.done = true; const had = t.sh > 0, d = this.split(w, t, s.raw); s.sh = Math.round(d.sh); let hu = d.hu;
     t.sh = Math.max(0, Math.round(t.sh - d.sh));
     if (had && t.sh <= 0) { t.sh = 0; t.shDown = 3; this.fx('shielddown', { u: t }); }
-    if (sub && hu > 0) { const was = t.sub[sub]; t.sub[sub] = Math.max(0, was - hu); hu *= .6; if (was > 0 && t.sub[sub] <= 0) { this.log(`${t.name}: ${{ antrieb: 'Antrieb', waffen: 'Waffenleitstand', schild: 'Schildgenerator' }[sub]} zerstört.`, t.side === 'e' ? 'good' : 'bad'); if (sub === 'schild') { t.sh = 0; t.shDown = 99; } this.fx('subdown', { u: t, sub }); } }
+    if (sub && hu > 0) { const was = t.sub[sub]; t.sub[sub] = Math.max(0, was - hu); hu *= .6; if (was > 0 && t.sub[sub] <= 0) { this.log(TR`${t.name}: ${{ antrieb: TR('Antrieb'), waffen: TR('Waffenleitstand'), schild: TR('Schildgenerator') }[sub]} zerstört.`, t.side === 'e' ? 'good' : 'bad'); if (sub === 'schild') { t.sh = 0; t.shDown = 99; } this.fx('subdown', { u: t, sub }); } }
     s.hu = Math.round(hu); t.hp = Math.max(0, t.hp - s.hu); this.fx('hit', { u: t, s, w });
   }
-  async kill(t, by) { t.dead = true; t.hp = 0; this.killed.push({ u: t, by }); if (by) by.kills = (by.kills || 0) + 1; this.log(`${t.name} zerstört.`, t.side === 'e' ? 'good' : 'bad'); await this.fx('kill', { u: t }); }
+  async kill(t, by) { t.dead = true; t.hp = 0; this.killed.push({ u: t, by }); if (by) by.kills = (by.kills || 0) + 1; this.log(TR`${t.name} zerstört.`, t.side === 'e' ? 'good' : 'bad'); await this.fx('kill', { u: t }); }
 
   /* ---- Fähigkeiten ---- */
-  canUse(u, a) { return a.cdLeft ? `noch ${a.cdLeft} Runden` : a.usesLeft <= 0 ? 'verbraucht' : a.id === 'drift' && !u.move ? 'nicht möglich' : null; }
+  canUse(u, a) { return a.cdLeft ? TR`noch ${a.cdLeft} Runden` : a.usesLeft <= 0 ? TR('verbraucht') : a.id === 'drift' && !u.move ? TR('nicht möglich') : null; }
   async use(u, a, tgt) {
     if (this.canUse(u, a)) return false;
     if (a.ally) { tgt = tgt || u; if (this.isFoe(u, tgt) || HEX.dist(u, tgt) > a.range) return false; }

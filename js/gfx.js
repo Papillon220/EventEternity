@@ -97,7 +97,7 @@ const Gfx = {
     const rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), jobs = [], out = new THREE.Scene(); out.environment = this.skyFor('kairos').env; sunRig(out, 0xffffff, new THREE.Vector3(1, 1, 1)); const geo = new THREE.BoxGeometry(); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3));
     const step = () => {
       if (!this.ready()) return setTimeout(step, 250); /* der Planeten-Shader hat Vorrang */
-      if (!jobs.length) { if (!HangarView.scene) HangarView.build(); for (const [z, L] of [[HangarView.scene, ['hull', 'glass', 'decal', 'lit', 'wand']], [out, ['hull', 'glass', 'decal', 'lit', 'rock']]]) for (const k of L) jobs.push([z, k]); }
+      if (!jobs.length) { if (!HangarView.scene) HangarView.build(); for (const [z, L] of [[HangarView.scene, ['hull', 'glass', 'decal', 'lit', 'gold', 'film', 'wand']], [out, ['hull', 'glass', 'decal', 'lit', 'rock', 'gold', 'film', 'ith']]]) for (const k of L) jobs.push([z, k]); }
       const [z, k] = jobs[i++], m = Mat.get(k === 'wand' ? 'lit' : k, 0x808080, .5).clone(); if (k === 'wand') m.side = THREE.BackSide; const q = new THREE.Scene(); q.environment = z.environment; z.traverse(o => { if (o.isLight) q.add(o.clone()); }); q.add(new THREE.Mesh(geo, m)); const old = this.r.getRenderTarget(); this.r.setRenderTarget(rt); this.ahead(q); this.r.setRenderTarget(old); if (i < jobs.length) setTimeout(step, 90); else rt.dispose();
     }; setTimeout(step, 700);
   },

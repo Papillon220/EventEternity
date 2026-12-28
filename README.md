@@ -6,13 +6,20 @@ Weltraumsimulation für den Browser: Erkundung, Handel und Kampf, dazu eine Basi
 
 `index.html` doppelklicken. Kein Server, keine Installation, kein Internet nötig. Gebraucht wird ein aktueller Browser mit WebGL 2 und eingeschalteter Hardwarebeschleunigung. Läuft es zu langsam, hilft im Menü die Grafikstufe „Sparsam“.
 
+Das Spiel gibt es auf Deutsch und Englisch, umzustellen unter „Einstellungen“ (Titelbild oder Menü). Beim ersten Start richtet es sich nach der Sprache des Browsers. Spielstände wandern beim Umstellen mit.
+
+*Playable in English: Settings → Language.*
+
 ## Inhalt
 
 - **Kampagne:** 12 Kapitel in 4 Akten, 3 Enden. Danach geht das Spiel frei weiter.
 - **Freie Aufträge:** Lieferung, Beschaffung, Kopfgeld, Geleitschutz, Kartierung, Bergung, Passagiere, Schmuggel, Ith-Phänomene. Die Bretter wechseln alle vier Tage.
-- **Welt:** 25 Systeme, 7 Fraktionen mit Ruf, Zufallsereignisse, Überfälle, Zoll.
+- **Welt:** 25 Systeme, 7 Fraktionen mit Ruf, Überfälle, Zoll.
+- **Ereignisse:** 105 geschriebene Begebenheiten in 297 Textfassungen, einige mit Folgen Tage später. Dazu ein Baukasten, der Wracks, Notrufe, Händler, Gäste, Anomalien und Ruinen aus Einzelteilen zusammensetzt (über 10.000 verschiedene Texte), 63 Überfälle, Patrouillen und Ith-Begegnungen sowie 12 Zollkontrollen mit eigenen Auswegen. Jede Auswahl hat ein passendes Bild.
 - **Handel:** 12 Waren. Preise reagieren auf Käufe, Verkäufe, Engpässe und Ruf.
-- **Schiffe:** 16 flugfähige Rümpfe, 18 Waffen, 17 Zusatzmodule, Kernmodule der Klassen E bis A, Modifikationen in drei Stufen, Lackierungen, Piloten.
+- **Schiffe:** 20 flugfähige Rümpfe, 18 Waffen, 17 Zusatzmodule, Kernmodule der Klassen E bis A, Modifikationen in drei Stufen, Lackierungen, Piloten.
+- **Werft:** Schiffe, Waffen, Kern- und Zusatzmodule in einem Menü. Jedes Angebot zeigt vor dem Kauf, wie sich die Werte des Schiffs ändern.
+- **Archiv im Logbuch:** alle bekannten Schiffe und Waffen mit Bild, Datenblatt, Vergleich und Entwicklungsbaum. Neues kommt durch Werften, Gefechte und die eigene Flotte hinzu.
 - **Gefechte:** rundenbasiert auf Hexfeldern, mit Blickrichtung, Schussfeldern, Energieverteilung, Deckung und Treffern auf Teilsysteme.
 - **Refugium:** ab Kapitel 3 eine Basis mit 16 Gebäuden, Nachbarschaftsboni, Produktion, Forschung, Außenposten und Überfällen.
 - **Musik:** wird während des Spiels live erzeugt und wechselt mit der Lage.
@@ -41,27 +48,54 @@ Klassische Skripte ohne Build-Schritt, geladen in der Reihenfolge aus `index.htm
 |---|---|
 | `js/data-world.js` | Fraktionen, Waren, Systeme, Gebäude, Forschung |
 | `js/data-ships.js` | Rümpfe, Waffen, Module, Modifikationen, Schiffswerte |
-| `js/data-story.js` | Figuren, Kampagne, Ereignisse, Kodex |
+| `js/data-story.js` | Figuren, Kampagne, Kodex |
+| `js/data-events.js`, `js/data-events2.js` | Texte und Folgen von Ereignissen, Überfällen, Zoll und Auftragszielen |
+| `js/funde.js` | Baukasten für erzeugte Ereignisse |
+| `js/events.js` | Auswahl ohne schnelle Wiederholung, Ablauf der Ereignisse, besondere Auswege |
 | `js/game.js` | Spielzustand, Regeln, Wirtschaft, Aufträge, Basis, Kampagnenablauf |
 | `js/battle-core.js` | Gefechtsregeln und KI, ohne Grafik |
 | `js/battle-view.js` | Darstellung und Bedienung der Gefechte |
-| `js/models.js` | Schiffe, Stationen und Gebäude, per Code erzeugt |
-| `js/detail.js` | Feindetails der Schiffe: Bleche, Luken, Leitungen, Beschriftung, Hüllentexturen |
+| `js/models.js` | Baukasten, Materialien, Waffen und Gebäude; setzt die Schiffe zusammen |
+| `js/ship-kits.js`, `js/weapon-kits.js` | Baupläne und Farben der Schiffe, Baupläne der Waffen |
+| `js/stations.js` | Baupläne der Stationen, Wracks und Ith-Bauten, je Ort ein eigener |
+| `js/forms.js` | Formen für beide: Röhren, Ringe, Fachwerk, Fenster, Kuppeln, Häute |
+| `js/detail.js` | Feindetails der Schiffe und Stationen: Bleche, Luken, Leitungen, Beschriftung, Hüllentexturen |
 | `js/gfx.js`, `js/views.js` | Rendering, Himmel, Planeten, Ansichten |
 | `js/flight.js` | Szenen in der Systemansicht: Anflug, Untersuchen, Scan, Kartieren, Abbau, Tanken, Bergung, dazu die sichtbaren Objekte an Signalquellen |
 | `js/audio.js` | Musik, Effekte, Bordstimme |
 | `js/ui.js`, `js/screens.js` | Oberfläche, Dialoge |
+| `js/werft.js` | Kaufmenü mit Vergleich |
+| `js/archiv.js` | Archiv im Logbuch: Datenblätter, Vergleich, Entwicklungsbäume |
+| `js/i18n.js`, `js/en.js` | Sprachumschaltung und englisches Wörterbuch |
 | `js/portraits.js`, `img/` | Funkporträts mit Lidschlag und Mundbewegung |
+| `img/szenen/` | Bilder der Auswahldialoge, benannt nach Ereignis, `schiff_`, `bau_` und so weiter |
+| `img/szenen/en/` | englische Fassungen der Bilder mit Schrift |
+| `img/archiv/` | Bilder der Schiffe und Waffen im Archiv |
+| `tools/bilder/` | Skripte, aus denen diese Bilder entstanden sind (zum Spielen nicht nötig) |
 | `tools/figuren/` | Blender-Skripte, aus denen die Porträts entstanden sind (zum Spielen nicht nötig) |
 | `js/util.js`, `js/main.js` | Hilfsfunktionen, Start und Tastatur |
 
-Zum Anpassen reichen meist die drei `data-`Dateien. Der Schwierigkeitsgrad steckt in `diffK` und `foes` in `js/game.js`.
+Zum Anpassen reichen meist die `data-`Dateien. Ein neues Ereignis braucht einen Eintrag in `EVENTS` und ein Bild `img/szenen/<id>.webp` (1280 × 560). Fehlt das Bild, erscheint der Dialog ohne. Der Schwierigkeitsgrad steckt in `diffK` und `foes` in `js/game.js`.
+
+### Texte und Sprachen
+
+Deutsch steht direkt im Code und ist der Schlüssel für die Übersetzung in `js/en.js`:
+
+- Feste Texte im Code: `TR('Karte')`. Eintrag: `"Karte": "Map"`.
+- Texte mit Werten: ``TR`Noch ${n} Tage` ``. Eintrag: `"Noch {0} Tage": "{0} days left"`.
+- Texte in den `data-`Dateien brauchen kein `TR`, nur den Eintrag. Ausnahme sind Texte innerhalb von Funktionen.
+
+Wer einen deutschen Text ändert, muss den Schlüssel in `js/en.js` mitändern. Fehlt ein Eintrag, erscheint der deutsche Text. Bilder mit Schrift liegen zusätzlich in `img/szenen/en/` und stehen in der Liste `schilder` in `js/i18n.js`.
+
+Tonfall: ernst, ruhig, etwas geheimnisvoll; ein Witz ist die Ausnahme. Schiffe wirken düster und technisch, nicht wie Tiere.
 
 ## Fremde Bestandteile
 
 three.js (MIT, siehe `lib/three-LICENSE.txt`) sowie die Schriften Michroma, Saira Semi Condensed und Spectral (SIL Open Font License, siehe `fonts/OFL-*.txt`). Schiffe, Stationen, Texturen, Musik und Effekte entstehen im Code.
 
 Die Porträts in `img/` sind mit Blender vorgerendert. Kopfform, Haut, Augen und Brauen stammen aus dem Grundnetz und den Systemdateien von MakeHuman sowie aus dessen Hautpaketen (alle CC0). Haare, Kleidung, Masken und Schmuck erzeugen die Skripte.
+
+Auch die Bilder in `img/szenen/` sind mit Blender vorgerendert. Schiffe, Stationen, Gebäude und Himmel darin kommen aus dem Spiel selbst, die Gesichter aus derselben Quelle wie die Porträts.
 
 ### Porträts neu rendern
 
@@ -72,3 +106,15 @@ MH_DATEN=<Ordner> blender -b --factory-startup -P tools/figuren/figur.py -- varg
 ```
 
 Die letzte Zahl wählt das Bild: 0 neutral, 1 Augen zu, 2 und 3 Mund offen. `python tools/figuren/setzen.py aus img` (braucht Pillow) baut daraus die Spieldateien und gibt die Positionen für `js/portraits.js` aus.
+
+### Szenenbilder neu rendern
+
+Zusätzlich nötig sind Node mit `playwright-core`, ein installierter Chrome und Python mit NumPy und Pillow.
+
+```
+PW=<Ordner mit playwright-core>/ node tools/bilder/modelle.js index.html <daten>
+EE_DATEN=<daten> MH_DATEN=<Ordner> blender -b --factory-startup -P tools/bilder/szenen.py -- <roh> kapsel kasino
+python tools/bilder/fertig.py <roh> img/szenen kapsel kasino
+```
+
+Der erste Schritt holt Modelle und Himmel aus dem Spiel und ist nur nach Änderungen daran nötig. Statt einzelner Namen rendert `alle` jedes Bild; `fertig.py` nimmt ohne Namen alles aus dem Ordner. Mit `EE_SPRACHE=en` entstehen die englischen Beschriftungen (Wortliste `EN` in `buehne.py`). Die Archivbilder macht `archiv.py`.

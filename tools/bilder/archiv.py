@@ -1,0 +1,14 @@
+# EventEternity - freigestellte Bilder aller Schiffe und Waffen fuer das Archiv im Logbuch
+# Aufruf: EE_DATEN=<daten> blender -b --factory-startup -P archiv.py -- <ausgabe> [s_falk w_puls ...]
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import buehne; from buehne import *
+aus, *nam = sys.argv[sys.argv.index('--') + 1:]; os.makedirs(aus, exist_ok=True)
+nam = nam or sorted(f[:-4] for f in os.listdir(D) if f.endswith('.bin') and f[:2] in ('s_', 'w_'))
+for n in nam:
+    neu(1); himmel('leer', .3, .5, grund='#262b33'); w = n[0] == 'w'; e = lade(n, (0, 0, 0), (0, 0, 0), 2., 0, glut=1.2); [setattr(b.inputs['Roughness'], 'default_value', .42) or setattr(b.inputs['Metallic'], 'default_value', 0) for m in bpy.data.materials if m.use_nodes for b in m.node_tree.nodes if b.type == 'BSDF_PRINCIPLED' and not b.inputs['Roughness'].is_linked and b.inputs['Roughness'].default_value < .12]; C.view_layer.update(); T = [o for o in bpy.data.objects if o.type == 'MESH']
+    e.rotation_euler = [math.radians(a) for a in ((0, 0, 206) if w else (0, 0, 212))]; C.view_layer.update(); d = V((0, -1, .36 if w else .30)).normalized(); r, u = V((1, 0, 0)), V((0, 0, 1)); u = (u - d * u.dot(d)).normalized(); P = np.concatenate([np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in T]); x, y = P @ np.array(r), P @ np.array(u); mx, my = (x.max() + x.min()) / 2, (y.max() + y.min()) / 2; mz = float((P @ np.array(d)).mean())
+    ca = bpy.data.cameras.new('k'); k = bpy.data.objects.new('k', ca); C.collection.objects.link(k); C.scene.camera = k; ca.type = 'ORTHO'; ca.ortho_scale = max(np.ptp(x), np.ptp(y) * 16 / 9) * 1.06; k.location = r * float(mx) + u * float(my) + d * (mz + 8); k.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    flaeche((-3, -4, 4.5), (0, 0, 0), 420, 2, '#ffe6c8'); flaeche((4.5, 2, 2.5), (0, 0, 0), 420, 1.6, '#86b4ff'); flaeche((-2, 4, 3), (0, 0, 0), 260, 2, '#ffffff'); flaeche((1, -5, -2), (0, 0, 0), 60, 3, '#cfd8e8')
+    s = C.scene; s.render.film_transparent = True; buehne._gpu or None; p = C.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices(); [setattr(q, 'use', q.type == 'OPTIX') for q in p.devices]
+    s.render.engine = 'CYCLES'; c = s.cycles; c.device = 'GPU'; c.samples = 96; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_use_gpu = True; c.max_bounces = 5; c.transparent_max_bounces = 16; s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 640, 360, 100; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = .55
+    s.render.image_settings.file_format = 'WEBP'; s.render.image_settings.color_mode = 'RGBA'; s.render.image_settings.quality = 86; s.render.filepath = f'{aus}/{n}.webp'; bpy.ops.render.render(write_still=True); print('ARCHIV', n, flush=True)
