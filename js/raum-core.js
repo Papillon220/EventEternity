@@ -43,10 +43,14 @@ class Raum extends Echt {
     list.forEach((s, i) => {
       const u = this.einheit(s.ship || s, side, s), z = (i - (n - 1) / 2) * (17 + u.L), P = side === 'a' ? { x: -72 + U.rnd(-6, 6), y: U.rnd(-6, 6), z: z + 20 * (i % 2 ? 1 : -1) } : { x: links ? -78 : 78, y: links ? (i ? U.rnd(-5, 5) : 0) : U.rnd(-14, 14), z }; if (u.vip) { P.x = -55; P.z = U.rnd(-10, 10); } if (u.fest) { P.x = U.rnd(-52, -14); P.y = U.rnd(-16, 16); P.z = (i - (n - 1) / 2) * 34 + U.rnd(-8, 8); }
       if (neu) { const m = this.ich || P, d = VR.zufall(); P.x = m.x + d.x * 120; P.y = (m.y + d.y * 90) * .6; P.z = m.z + d.z * 120; const k = this.rand(P) / (this.AR - 20); if (k > 1) { P.x /= k; P.y /= k; P.z /= k; } }
-      Object.assign(u, P); for (let q = 0; q < 12; q++) { const f = this.felsen.find(f => dist2(f, u) < f.r + u.r + 3); if (!f) break; u.y += f.r + 5; }
+      Object.assign(u, P); this.raeume(u);
       const zu = neu && this.ich ? VR.norm(VR.von(this.ich, u)) : VR.neu(links ? 1 : -1, 0, 0); this.lage(u, zu); this.units.push(u); neue.push(u); if (neu) this.fx('spawn', { u });
     }); return neue;
   }
+  /* Ist der Platz p für u frei von Felsen, Geräten, Strudeln, Zeitrissen, Zäunen und Schiffen? */
+  platzFrei(u, p) { return this.rand(p) < this.AR - u.r - 4 && this.felsen.every(f => dist2(f, p) > f.r + u.r + 3) && this.objekte.every(o => o.hp <= 0 || dist2(o, p) > o.r + u.r + 3) && this.strudel.every(s => dist2(s, p) > s.r + u.r) && this.felder.every(f => (f.t !== 'riss' && !(f.glut > 0)) || dist2(f, p) > f.r + u.r) && this.zaeune.every(z => dist2(z.m, p) > z.l + u.r) && this.units.every(v => v === u || !this.lebt(v) || dist2(v, p) > v.r + u.r); }
+  /* belegten Startplatz gegen den nächsten freien tauschen */
+  raeume(u) { if (this.platzFrei(u, u)) return; for (let q = 0; q < 240; q++) { const d = VR.zufall(), k = 6 + q * .5, p = { x: u.x + d.x * k, y: u.y + d.y * k * .6, z: u.z + d.z * k }; if (this.platzFrei(u, p)) { u.x = p.x; u.y = p.y; u.z = p.z; return; } } }
   /* Bug auf d ausrichten, Flügel waagerecht */
   lage(u, d) { u.f = d; u.s = Math.abs(d.y) > .98 ? VR.neu(0, 0, 1) : VR.norm(VR.kreuz(d, VR.neu(0, 1, 0))); u.o = VR.norm(VR.kreuz(u.s, d)); u.a = Math.atan2(d.z, d.x); }
   einheit(ship, side, extra) {
@@ -154,19 +158,20 @@ class Raum extends Echt {
     const an = ich ? schwer ? 5.5 : 8 : 4.5, dreh = (ist, soll) => ist + (soll - ist) * (1 - Math.exp(-dt * (ich && (soll * ist < 0 || Math.abs(soll) < Math.abs(ist)) ? an * 2.2 : an))); u.av = dreh(u.av, gw); u.pv = dreh(u.pv, nw);
     let f = VR.norm({ x: u.f.x + (u.s.x * u.av + u.o.x * u.pv) * dt, y: u.f.y + (u.s.y * u.av + u.o.y * u.pv) * dt, z: u.f.z + (u.s.z * u.av + u.o.z * u.pv) * dt }); const hor = 1 - f.y * f.y, roll = Math.atan2(u.s.y, u.o.y) * Math.min(1, hor * 1.5) * .9 * dt; let o = { x: u.o.x + u.s.x * roll, y: u.o.y + u.s.y * roll, z: u.o.z + u.s.z * roll }; o = VR.norm(VR.plus(o, f, -VR.dot(o, f))); u.f = f; u.o = o; u.s = VR.kreuz(f, o); u.a = Math.atan2(f.z, f.x);
     /* Fahrt: folgt dem Bug mit etwas Nachlauf; beim Treiben bleibt der Kurs erhalten */
-    const thr = u.thr = e.boost > 0 ? 1 : c.thr; if (e.dash > 0) { u.vx = u.dv.x; u.vy = u.dv.y; u.vz = u.dv.z; }
+    const thr = u.thr = e.boost > 0 ? 1 : c.thr; u.kraft = c.drift ? V * .5 : V * (schwer ? 1.5 : 2.4) * (ich ? 1.4 : .8) * .25; if (e.dash > 0) { u.vx = u.dv.x; u.vy = u.dv.y; u.vz = u.dv.z; }
     else if (c.drift) { this.stoss(u, f, thr * V * .5 * dt); const s = Math.hypot(u.vx, u.vy, u.vz), m = V * 1.3; if (s > m) { const q = 1 - Math.min(1, (s - m) * 2 * dt / s); u.vx *= q; u.vy *= q; u.vz *= q; } }
     else { const g = (thr < 0 ? thr * .6 : thr) * V, h = c.seit * V * .55, q = 1 - Math.exp(-dt * (schwer ? 1.5 : 2.4) * (ich ? 1.4 : .8) * (e.zug > 0 ? .25 : 1)); u.vx += (f.x * g + u.s.x * h - u.vx) * q; u.vy += (f.y * g + u.s.y * h - u.vy) * q; u.vz += (f.z * g + u.s.z * h - u.vz) * q; }
     u.x += u.vx * dt; u.y += u.vy * dt; u.z += u.vz * dt; const R = this.rand(u), lim = this.AR - u.r; if (R > lim) { const n = VR.norm({ x: u.x, y: u.y * RM.FLACH, z: u.z }), vn = u.vx * n.x + u.vy * n.y + u.vz * n.z, zu = Math.min(1, dt * 4); if (vn > 0) this.stoss(u, n, -vn * Math.min(1, dt * 5)); u.x -= u.x / R * (R - lim) * zu; u.y -= u.y / R * (R - lim) * zu; u.z -= u.z / R * (R - lim) * zu; }
     for (const L of [this.felsen, this.objekte]) for (const q of L) { if (q.obj && q.hp <= 0) continue; const dx = u.x - q.x, m = q.r + u.r * .8; if (dx > m || dx < -m) continue; const dy = u.y - q.y, dz = u.z - q.z, d = Math.hypot(dx, dy, dz) || .01; if (d < m) { const n = { x: dx / d, y: dy / d, z: dz / d }, vn = u.vx * n.x + u.vy * n.y + u.vz * n.z; u.x = q.x + n.x * m; u.y = q.y + n.y * m; u.z = q.z + n.z * m; if (vn < 0) { this.stoss(u, n, -vn * 1.35); if (vn < -11 && u.hc <= 0) { u.hc = 1; this.ramm(u, -vn * .32, q); if (q.obj) this.objTreffer(q, q.hpMax * .5, u); } } } }
   }
+  sog(u, z, x, y, w) { const f = u.f, s = u.s, g = u.thr < 0 ? u.thr * .6 : u.thr, h = u.ctl.seit * .55, weg = -(f.x * x + f.y * y + f.z * w) * g - (s.x * x + s.y * y + s.z * w) * h; return this.sogRest(u, z, weg); }
   /* Ausgang: durch das Tor am Ende der x-Achse */
   amZiel(u) { return u.x > this.AR * .8; }
   abstand() { const L = this.units; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j]; if (!this.lebt(a) || !this.lebt(b)) continue; const q = VR.von(b, a), d = VR.len(q) || .01, m = (a.r + b.r) * .9; if (d >= m) continue; const ma = a.fest ? 1e6 : a.L * a.L, mb = b.fest ? 1e6 : b.L * b.L, A = mb / (ma + mb), B = 1 - A, n = { x: q.x / d, y: q.y / d, z: q.z / d }, w = m - d, rel = (b.vx - a.vx) * n.x + (b.vy - a.vy) * n.y + (b.vz - a.vz) * n.z; a.x -= n.x * w * A; a.y -= n.y * w * A; a.z -= n.z * w * A; b.x += n.x * w * B; b.y += n.y * w * B; b.z += n.z * w * B; if (rel < 0) { this.stoss(a, n, rel * 1.2 * A); this.stoss(b, n, -rel * 1.2 * B); if (rel < -14 && a.hc <= 0 && b.hc <= 0) { a.hc = b.hc = 1; this.ramm(a, -rel * Math.min(1.6, mb / ma) * .28, b); this.ramm(b, -rel * Math.min(1.6, ma / mb) * .28, a); } } } }
 
   /* ---------- KI ---------- */
   /* Gebiete, die die KI umfliegt: Strudel und brennendes Gas */
-  gefahr() { return this.strudel.map(s => ({ x: s.x, y: s.y, z: s.z, r: s.r * .6 })).concat(this.felder.filter(f => f.glut > 0).map(f => ({ x: f.x, y: f.y, z: f.z, r: f.r * .8 }))); }
+  gefahr() { return this.strudel.map(s => ({ x: s.x, y: s.y, z: s.z, r: s.r * .8 })).concat(this.felder.filter(f => f.glut > 0).map(f => ({ x: f.x, y: f.y, z: f.z, r: f.r * .8 }))); }
   denk(u) {
     const K = u.ki, t0 = this.time, F = this.foes(u), c = u.ctl; c.punkt = null; c.yaw = c.pitch = c.seit = 0; c.drift = false; if (!F.length) { u.tgt = null; c.thr = .3; c.dirv = null; return; }
     const chef = this.ich && u !== this.ich && u.side === 'p' ? this.ich : null, bf = chef ? this.befehl : 'frei'; this.kiZiel(u, F, chef, bf);
@@ -180,6 +185,8 @@ class Raum extends Echt {
       else if (d < R * 1.3 && U.chance(.025)) { K.brk = t0 + U.rnd(.6, 1.2); K.bv = VR.norm(VR.plus(quer(), zu, U.rnd(.4, 1.2))); }
     } else { const starr = W.some(w => w.arc === 1) || !W.some(w => w.arc === 3); if (!K.sv || t0 > K.st) { K.st = t0 + 6; K.sv = quer(); } if (d < R) { g = starr ? lead : VR.norm(VR.plus(K.sv, zu, d < R * .5 ? -.5 : .25)); c.thr = starr ? d < R * .5 ? -.7 : .15 : .5; } }
     if (u.move) {
+      /* im Sog eines Strudels: vom Kern weg, notfalls mit Ausweichschub */
+      const sg = this.strudel.find(s => dist2(s, u) < s.r * .75); if (sg) { const n = VR.norm(VR.von(u, sg)); g = VR.norm(VR.plus(n, g, .25)); c.thr = 1; if (dist2(sg, u) < sg.r * .5 && VR.dot(u.f, n) > .6 && u.dashT <= 0) this.dash(u); }
       /* Felsen, Gelände und Rand meiden */
       const s = Math.hypot(u.vx, u.vy, u.vz), k = 12 + u.r + s * 1.3; let nah = null, nk = 1e9; for (const L of [this.felsen, this.objekte, this.gefahr()]) for (const f of L) { if (f === t || (f.obj && f.hp <= 0)) continue; const q = VR.von(f, u), w = VR.dot(q, g); if (w < -f.r * .3 || w > k + f.r) continue; const h = Math.sqrt(Math.max(0, VR.dot(q, q) - w * w)); if (h < f.r + u.r * 1.5 + 1 && w - f.r < nk) { nk = w - f.r; nah = [q, w, h, f]; } }
       if (nah) { const [q, w, h, f] = nah, p = h > .3 ? VR.norm(VR.plus(q, g, -w)) : VR.quer(g), st = U.clamp((f.r + u.r * 1.5 + 3 - h) / Math.max(4, w - f.r * .4), .3, 2.4); g = VR.norm(VR.plus(g, p, -st)); if (c.thr < 0) c.thr = .4; }
