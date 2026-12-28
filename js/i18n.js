@@ -45,7 +45,7 @@ const I18N = {
     }; return f;
   },
   async wechsel(l) {
-    if (l === this.lang || !this.namen[l]) return; await this.laden(); const f = this.umsetzer(l); if (UI.playing && G && !BattleView.running) Game.save();
+    if (l === this.lang || !this.namen[l]) return; await this.laden(); const f = this.umsetzer(l); if (UI.playing && G && !UI.kampf()) Game.save();
     for (const k of ['auto', '1', '2', '3']) { const g = Game.read(k); if (!g) continue; const nm = g.name; this.gehe(g, x => f(x)); g.name = nm; try { localStorage.setItem(SAVE + k, JSON.stringify(g)); } catch (e) { } }
     try { localStorage.setItem(this.KEY, l); } catch (e) { } location.reload();
   },

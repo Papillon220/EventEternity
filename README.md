@@ -20,13 +20,17 @@ Das Spiel gibt es auf Deutsch und Englisch, umzustellen unter „Einstellungen�
 - **Schiffe:** 20 flugfähige Rümpfe, 18 Waffen, 17 Zusatzmodule, Kernmodule der Klassen E bis A, Modifikationen in drei Stufen, Lackierungen, Piloten.
 - **Werft:** Schiffe, Waffen, Kern- und Zusatzmodule in einem Menü. Jedes Angebot zeigt vor dem Kauf, wie sich die Werte des Schiffs ändern.
 - **Archiv im Logbuch:** alle bekannten Schiffe und Waffen mit Bild, Datenblatt, Vergleich und Entwicklungsbaum. Neues kommt durch Werften, Gefechte und die eigene Flotte hinzu.
-- **Gefechte:** rundenbasiert auf Hexfeldern, mit Blickrichtung, Schussfeldern, Energieverteilung, Deckung und Treffern auf Teilsysteme.
+- **Gefechte, zwei Arten zur Wahl:**
+  - *Rundentaktik* auf Hexfeldern, mit Blickrichtung, Schussfeldern, Energieverteilung, Deckung und Treffern auf Teilsysteme.
+  - *Echtzeit* von oben gesehen, mit Tastatur oder Gamepad geflogen. Die Taktikpause hält alles an: Ladungen und Feuergruppen der Waffen, sechs taktische Geräte (Täuschboje, Partikelschleier, Minenfeld, Schwerefalle, Kampfdrohnen, Fernschlag), Energie, Zielsystem, Befehle an die Flotte, Schiffswechsel. Jede der 18 Waffen hat eigenes Aussehen, eigenen Klang und eigene Wirkung.
+  - Hindernisse in Echtzeit: explodierende Treibstofftanks, zerbrechende Felsen, Wracks als Deckung, brennbares Gas, Energiezäune, Geschützplattformen zum Übernehmen, Schwerestrudel, die Schüsse ablenken. Zerstörte Gegner hinterlassen Kapseln.
+  - Das Spiel fragt vor dem ersten Gefecht; ändern lässt es sich unter Einstellungen → Kampfart. Im Menü gibt es ein Übungsgefecht ohne Folgen.
 - **Refugium:** ab Kapitel 3 eine Basis mit 16 Gebäuden, Nachbarschaftsboni, Produktion, Forschung, Außenposten und Überfällen.
 - **Musik:** wird während des Spiels live erzeugt und wechselt mit der Lage.
 
 ## Steuerung
 
-| Taste | Unterwegs | Im Gefecht |
+| Taste | Unterwegs | Im Rundengefecht |
 |---|---|---|
 | Maus | ziehen dreht, Rad zoomt | Feld anklicken bewegt, Gegner anklicken feuert |
 | `M` `Y` `T` `F` | Karte, System, Station, Flotte | |
@@ -35,6 +39,25 @@ Das Spiel gibt es auf Deutsch und Englisch, umzustellen unter „Einstellungen�
 | `Q` `E` | | auf der Stelle drehen |
 | `S` `A` `W` | | Energie auf Schilde, Antrieb, Waffen |
 | `Leertaste` | Dialog weiter | Zug beenden |
+
+Im Echtzeitgefecht:
+
+| | Tastatur und Maus | Gamepad (Xbox-Namen) |
+|---|---|---|
+| Fliegen | `W` `S` Schub und Bremse, `A` `D` drehen, oder Pfeile | linker Stick |
+| Zielen | Maus; liegt das Ziel ungefähr voraus, richtet sich der Bug beim Feuern selbst aus | rechter Stick |
+| Feuergruppe I, II | Links-, Rechtsklick oder `J`, `K` | RT, LT |
+| Ausweichstoß | `Umschalt` | LB |
+| Hindernis als Ziel | `T` | |
+| Nächstes, nahes Ziel | `Tab`, `R` | RB, R3 |
+| Module | `Q` `E` `F` `C` `V` `B` | A B X Y, L3, View |
+| Energie: Schilde, Antrieb, Waffen, ausgleichen | `1` bis `4` | Steuerkreuz |
+| Autopilot | `P` | in der Taktikpause |
+| Taktikpause | `Leertaste` oder `Esc` | Menü-Taste |
+
+Unter Einstellungen → Steuerung in Echtzeit lässt sich auf Bildschirmrichtung umstellen: Dann fliegt das Schiff in die gedrückte Richtung, und der Bug folgt Maus oder Ziel. Die Feuerautomatik lässt Gruppe I von selbst schießen.
+
+Das Gamepad steuert Gefechte und Dialoge. Karte, Station und Menüs brauchen die Maus.
 
 ## Spielstände
 
@@ -54,7 +77,11 @@ Klassische Skripte ohne Build-Schritt, geladen in der Reihenfolge aus `index.htm
 | `js/events.js` | Auswahl ohne schnelle Wiederholung, Ablauf der Ereignisse, besondere Auswege |
 | `js/game.js` | Spielzustand, Regeln, Wirtschaft, Aufträge, Basis, Kampagnenablauf |
 | `js/battle-core.js` | Gefechtsregeln und KI, ohne Grafik |
-| `js/battle-view.js` | Darstellung und Bedienung der Gefechte |
+| `js/battle-view.js` | Darstellung und Bedienung der Rundengefechte |
+| `js/echt-core.js` | Echtzeitgefecht: Regeln, Verhalten der Waffen (`WAFFE_RT`), Ladungen (`LADUNG`), taktische Geräte (`GERAET`), Hindernisse (`OBJEKT`), KI, ohne Grafik |
+| `js/echt-view.js` | Echtzeitgefecht: Darstellung, Steuerung, Anzeige, Taktikpause |
+| `js/echt-fx.js` | Echtzeitgefecht: Explosionen, Feuer, Druckwellen, Modelle der Hindernisse |
+| `js/echt-input.js` | Tastatur, Maus und Gamepad |
 | `js/models.js` | Baukasten, Materialien, Waffen und Gebäude; setzt die Schiffe zusammen |
 | `js/ship-kits.js`, `js/weapon-kits.js` | Baupläne und Farben der Schiffe, Baupläne der Waffen |
 | `js/stations.js` | Baupläne der Stationen, Wracks und Ith-Bauten, je Ort ein eigener |
