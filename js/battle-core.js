@@ -10,6 +10,17 @@ const TERRAIN = {
   riss: { name: TR('Zeitriss'), tip: TR('Wer hier seinen Zug beginnt: +2 Bewegung, +25 % Waffenenergie, −6 % Hülle.') },
 };
 
+/* Gefechtsbilanz: je Schiff und Waffe Schüsse, Treffer, Schaden, Abschüsse. Gilt für alle Kampfarten, angezeigt von UI.bilanz */
+const Bilanz = {
+  von: u => u.bil || (u.bil = { W: {}, sh: 0, hu: 0 }),
+  zeile(u, w) { const W = this.von(u).W; return W[w.name] || (W[w.name] = { name: w.name, type: w.type, ab: 0, tr: 0, scha: 0, k: 0 }); },
+  schuss(u, w, n = 1) { if (u) this.zeile(u, w).ab += n; }, treffer(u, w, n = 1) { if (u) this.zeile(u, w).tr += n; },
+  /* vor dem Abzug aufrufen: Schaden über die Resthülle hinaus zählt nicht */
+  schaden(by, w, t, sh, hu) { sh = Math.min(sh, Math.max(0, t.sh)); const tot = hu >= t.hp && t.hp > 0; hu = Math.min(hu, Math.max(0, t.hp)); const B = this.von(t); B.sh += sh; B.hu += hu; if (by && (by.side === 'e') !== (t.side === 'e')) { const Z = this.zeile(by, w); Z.scha += sh + hu; if (tot) Z.k++; } },
+  /* Zäune, Zusammenstöße, Zeitrisse: erlitten, aber keiner Waffe zugerechnet */
+  umwelt(u, sh, hu) { const B = this.von(u); B.sh += sh; B.hu += Math.min(hu, Math.max(0, u.hp - 1)); },
+};
+
 class Battle {
   constructor(cfg) {
     this.cfg = cfg; this.R = cfg.R || 8; this.units = []; this.terrain = new Map(); this.round = 0; this.over = null; this.killed = []; this.flee = 0;
@@ -183,6 +194,7 @@ class Battle {
       if (s.hit) { s.crit = U.rnd(100) < u.crit + w.crit; s.raw = w.dmg * U.rnd(.85, 1.15) * u.dmgK * (s.crit ? 1.6 : 1) * (rear ? 1.3 : 1); }
       shots.push(s);
     }
+    this.schuetze = u; Bilanz.schuss(u, w, shots.length); Bilanz.treffer(u, w, shots.filter(s => s.hit).length);
     const apply = s => { if (s.hit && t.hp > 0) this.damage(t, w, s, sub); };
     await this.fx('fire', { u, w, t, shots, apply, rear });
     for (const s of shots) if (!s.done) apply(s);
@@ -194,11 +206,11 @@ class Battle {
     this.check(); return true;
   }
   damage(t, w, s, sub) {
-    s.done = true; const had = t.sh > 0, d = this.split(w, t, s.raw); s.sh = Math.round(d.sh); let hu = d.hu;
+    s.done = true; const had = t.sh > 0, d = this.split(w, t, s.raw); s.sh = Math.round(d.sh); let hu = d.hu; const vorher = t.sh;
     t.sh = Math.max(0, Math.round(t.sh - d.sh));
     if (had && t.sh <= 0) { t.sh = 0; t.shDown = 3; this.fx('shielddown', { u: t }); }
     if (sub && hu > 0) { const was = t.sub[sub]; t.sub[sub] = Math.max(0, was - hu); hu *= .6; if (was > 0 && t.sub[sub] <= 0) { this.log(TR`${t.name}: ${{ antrieb: TR('Antrieb'), waffen: TR('Waffenleitstand'), schild: TR('Schildgenerator') }[sub]} zerstört.`, t.side === 'e' ? 'good' : 'bad'); if (sub === 'schild') { t.sh = 0; t.shDown = 99; } this.fx('subdown', { u: t, sub }); } }
-    s.hu = Math.round(hu); t.hp = Math.max(0, t.hp - s.hu); this.fx('hit', { u: t, s, w });
+    s.hu = Math.round(hu); Bilanz.schaden(this.schuetze, w, { side: t.side, sh: vorher, hp: t.hp, bil: Bilanz.von(t) }, s.sh, s.hu); t.hp = Math.max(0, t.hp - s.hu); this.fx('hit', { u: t, s, w });
   }
   async kill(t, by) { t.dead = true; t.hp = 0; this.killed.push({ u: t, by }); if (by) by.kills = (by.kills || 0) + 1; this.log(TR`${t.name} zerstört.`, t.side === 'e' ? 'good' : 'bad'); await this.fx('kill', { u: t }); }
 

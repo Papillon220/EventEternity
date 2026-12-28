@@ -20,10 +20,12 @@ Das Spiel gibt es auf Deutsch und Englisch, umzustellen unter „Einstellungen�
 - **Schiffe:** 20 flugfähige Rümpfe, 18 Waffen, 17 Zusatzmodule, Kernmodule der Klassen E bis A, Modifikationen in drei Stufen, Lackierungen, Piloten.
 - **Werft:** Schiffe, Waffen, Kern- und Zusatzmodule in einem Menü. Jedes Angebot zeigt vor dem Kauf, wie sich die Werte des Schiffs ändern.
 - **Archiv im Logbuch:** alle bekannten Schiffe und Waffen mit Bild, Datenblatt, Vergleich und Entwicklungsbaum. Neues kommt durch Werften, Gefechte und die eigene Flotte hinzu.
-- **Gefechte, zwei Arten zur Wahl:**
+- **Gefechte, zwei Arten zur Wahl und eine in Erprobung:**
   - *Rundentaktik* auf Hexfeldern, mit Blickrichtung, Schussfeldern, Energieverteilung, Deckung und Treffern auf Teilsysteme.
   - *Echtzeit* von oben gesehen, mit Tastatur oder Gamepad geflogen. Die Taktikpause hält alles an: Ladungen und Feuergruppen der Waffen, sechs taktische Geräte (Täuschboje, Partikelschleier, Minenfeld, Schwerefalle, Kampfdrohnen, Fernschlag), Energie, Zielsystem, Befehle an die Flotte, Schiffswechsel. Jede der 18 Waffen hat eigenes Aussehen, eigenen Klang und eigene Wirkung.
-  - Hindernisse in Echtzeit: explodierende Treibstofftanks, zerbrechende Felsen, Wracks als Deckung, brennbares Gas, Energiezäune, Geschützplattformen zum Übernehmen, Schwerestrudel, die Schüsse ablenken. Zerstörte Gegner hinterlassen Kapseln.
+  - *Freier Raumflug* in drei Dimensionen, in der Kampagne und im Übungsgefecht: Der Bug folgt der Maus, Kamera hinter dem Schiff oder im Cockpit, räumliche Ortung. Waffen, Ladungen, Geräte, Module und Taktikpause sind dieselben wie in Echtzeit.
+  - Hindernisse in Echtzeit und im Raumflug: explodierende Treibstofftanks, zerbrechende Felsen, Wracks als Deckung, brennbares Gas, Energiezäune, Geschützplattformen zum Übernehmen, Schwerestrudel, die Schiffe und Schüsse anziehen, Zeitrisse. Zerstörte Gegner hinterlassen Kapseln.
+  - Nach jedem Gefecht, auch nach Übungen, erscheint eine Bilanz: Dauer, Abschüsse, Trefferquoten, Schaden, dazu jede Waffe mit abgegebenen Schüssen, Treffern und Wirkung.
   - Das Spiel fragt vor dem ersten Gefecht; ändern lässt es sich unter Einstellungen → Kampfart. Im Menü gibt es ein Übungsgefecht ohne Folgen.
 - **Refugium:** ab Kapitel 3 eine Basis mit 16 Gebäuden, Nachbarschaftsboni, Produktion, Forschung, Außenposten und Überfällen.
 - **Musik:** wird während des Spiels live erzeugt und wechselt mit der Lage.
@@ -55,6 +57,17 @@ Im Echtzeitgefecht:
 | Autopilot | `P` | in der Taktikpause |
 | Taktikpause | `Leertaste` oder `Esc` | Menü-Taste |
 
+Im freien Raumflug gelten dieselben Tasten, mit diesen Unterschieden:
+
+| | Tastatur und Maus | Gamepad |
+|---|---|---|
+| Bug lenken | Maus oder Pfeile | linker Stick |
+| Schub, bleibt stehen | `W` `S` | rechter Stick hoch, runter |
+| Zur Seite schieben | `A` `D` | rechter Stick links, rechts |
+| Stoß, gehalten treiben | `Umschalt` | LB |
+| Cockpit oder Verfolgerkamera | `X` | Steuerkreuz unten |
+| Abstand der Kamera | Mausrad | |
+
 Unter Einstellungen → Steuerung in Echtzeit lässt sich auf Bildschirmrichtung umstellen: Dann fliegt das Schiff in die gedrückte Richtung, und der Bug folgt Maus oder Ziel. Die Feuerautomatik lässt Gruppe I von selbst schießen.
 
 Das Gamepad steuert Gefechte und Dialoge. Karte, Station und Menüs brauchen die Maus.
@@ -80,6 +93,8 @@ Klassische Skripte ohne Build-Schritt, geladen in der Reihenfolge aus `index.htm
 | `js/battle-view.js` | Darstellung und Bedienung der Rundengefechte |
 | `js/echt-core.js` | Echtzeitgefecht: Regeln, Verhalten der Waffen (`WAFFE_RT`), Ladungen (`LADUNG`), taktische Geräte (`GERAET`), Hindernisse (`OBJEKT`), KI, ohne Grafik |
 | `js/echt-view.js` | Echtzeitgefecht: Darstellung, Steuerung, Anzeige, Taktikpause |
+| `js/raum-core.js` | Freier Raumflug: Lage, Bewegung, Treffer und KI in drei Dimensionen, baut auf `echt-core.js` auf |
+| `js/raum-view.js` | Freier Raumflug: Kamera, Steuerung, Waffenwirkung, Anzeige |
 | `js/echt-fx.js` | Echtzeitgefecht: Explosionen, Feuer, Druckwellen, Modelle der Hindernisse |
 | `js/echt-input.js` | Tastatur, Maus und Gamepad |
 | `js/models.js` | Baukasten, Materialien, Waffen und Gebäude; setzt die Schiffe zusammen |

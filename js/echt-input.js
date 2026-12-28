@@ -5,12 +5,12 @@ const Eingabe = {
   tasten: new Set(), art: 'kb', maus: { an: false, x: 0, y: 0, l: false, r: false, t: 0 }, pad: null, vor: [], achse: { x: 0, y: 0, rx: 0, ry: 0 }, rep: 0,
   /* Tastennamen nach Lage (e.code), damit deutsche und englische Tastaturen gleich liegen */
   init() {
-    addEventListener('keydown', e => { this.art = 'kb'; this.tasten.add(e.code); }); addEventListener('keyup', e => { this.tasten.delete(e.code); if (e.code === 'Space' && EchtView.running) e.preventDefault(); });
-    this.mausInit(); addEventListener('blur', () => { this.los(); EchtView.verloren(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.los(); EchtView.verloren(); } });
-    addEventListener('gamepadconnected', e => { UI.toast(TR`Gamepad erkannt: ${U.esc(e.gamepad.id.replace(/\s*\(.*$/, '').slice(0, 40))}`, 'good'); this.start(); }); addEventListener('gamepaddisconnected', () => { this.pad = null; this.art = 'kb'; EchtView.verloren(); });
+    addEventListener('keydown', e => { this.art = 'kb'; this.tasten.add(e.code); }); addEventListener('keyup', e => { this.tasten.delete(e.code); if (e.code === 'Space' && UI.echt().running) e.preventDefault(); });
+    this.mausInit(); addEventListener('blur', () => { this.los(); UI.echt().verloren(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.los(); UI.echt().verloren(); } });
+    addEventListener('gamepadconnected', e => { UI.toast(TR`Gamepad erkannt: ${U.esc(e.gamepad.id.replace(/\s*\(.*$/, '').slice(0, 40))}`, 'good'); this.start(); }); addEventListener('gamepaddisconnected', () => { this.pad = null; this.art = 'kb'; UI.echt().verloren(); });
   },
   /* Maus über dem Bild: Bewegung oder Klick schaltet das Zielen mit der Maus ein */
-  mausInit() { const M = this.maus, f = e => { if (e.target !== Gfx.canvas || e.pointerType === 'touch') { if (e.type === 'pointerup') M.l = M.r = false; return; } if (e.type !== 'pointermove' || Math.hypot(e.clientX - M.x, e.clientY - M.y) > 3) { M.an = true; M.t = performance.now(); if (this.art === 'pad' && e.type === 'pointerdown') { this.art = 'kb'; if (EchtView.running) EchtView.hudBau(); } } M.x = e.clientX; M.y = e.clientY; M.l = !!(e.buttons & 1); M.r = !!(e.buttons & 2); }; for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(t, f); },
+  mausInit() { const M = this.maus, f = e => { if (e.target !== Gfx.canvas || e.pointerType === 'touch') { if (e.type === 'pointerup') M.l = M.r = false; return; } if (e.type !== 'pointermove' || Math.hypot(e.clientX - M.x, e.clientY - M.y) > 3) { M.an = true; M.t = performance.now(); if (this.art === 'pad' && e.type === 'pointerdown') { this.art = 'kb'; if (UI.echt().running) UI.echt().hudBau(); } } M.x = e.clientX; M.y = e.clientY; M.l = !!(e.buttons & 1); M.r = !!(e.buttons & 2); }; for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(t, f); },
   los() { this.tasten.clear(); this.maus.l = this.maus.r = false; },
   an(...c) { return c.some(x => this.tasten.has(x)); },
   /* Abfrage läuft nur, solange ein Gamepad da ist */
@@ -19,10 +19,10 @@ const Eingabe = {
   tot(v) { const a = Math.abs(v); return a < .18 ? 0 : Math.sign(v) * (a - .18) / .82; },
   lies() {
     let g = null; try { g = [...navigator.getGamepads()].find(p => p && p.connected && p.buttons.length > 9) || null; } catch (e) { } this.pad = g; if (!g) { this.vor = []; return; }
-    const b = g.buttons.map(x => x.pressed || x.value > .35), A = this.achse; [A.x, A.y, A.rx, A.ry] = [0, 1, 2, 3].map(i => this.tot(g.axes[i] || 0)); const neu = b.map((x, i) => x && !this.vor[i]); if (neu.some(Boolean) || Math.abs(A.x) + Math.abs(A.y) + Math.abs(A.rx) + Math.abs(A.ry) > .5) { if (this.art !== 'pad') { this.art = 'pad'; Snd.start(); if (EchtView.running) EchtView.hudBau(); } } this.b = b; this.vor = b;
+    const b = g.buttons.map(x => x.pressed || x.value > .35), A = this.achse; [A.x, A.y, A.rx, A.ry] = [0, 1, 2, 3].map(i => this.tot(g.axes[i] || 0)); const neu = b.map((x, i) => x && !this.vor[i]); if (neu.some(Boolean) || Math.abs(A.x) + Math.abs(A.y) + Math.abs(A.rx) + Math.abs(A.ry) > .5) { if (this.art !== 'pad') { this.art = 'pad'; Snd.start(); if (UI.echt().running) UI.echt().hudBau(); } } this.b = b; this.vor = b;
     /* Dialoge und Menüs: Steuerkreuz oder Stick wählt, A bestätigt, B schließt */
     const M = U.$('#modal'), C = U.$('#comm'), dlg = !M.hidden ? M : !C.hidden ? C : null; if (dlg) { this.richtung(b, A, dlg); if (neu[0] || (neu[9] && dlg === C)) { const f = document.activeElement; if (dlg === C && UI.dNext) UI.dNext(); else if (f && dlg.contains(f) && f.click) f.click(); else { const q = U.$('button:not([disabled])', dlg); if (q) q.focus(); } } if (dlg === M && neu[1]) { const x = U.$('[data-x]', M); if (x) x.click(); } return; }
-    if (EchtView.running) EchtView.padTasten(neu, b, A);
+    if (UI.echt().running) UI.echt().padTasten(neu, b, A);
   },
   /* wiederholtes Weiterspringen im Menü */
   richtung(b, A, el) { const x = (b[15] ? 1 : 0) - (b[14] ? 1 : 0) || (Math.abs(A.x) > .5 ? Math.sign(A.x) : 0), y = (b[13] ? 1 : 0) - (b[12] ? 1 : 0) || (Math.abs(A.y) > .5 ? Math.sign(A.y) : 0), t = performance.now(); if (!x && !y) { this.rep = 0; return; } if (this.rep > t) return; this.rep = t + (this.rep ? 150 : 330); this.springe(el, x, y); },

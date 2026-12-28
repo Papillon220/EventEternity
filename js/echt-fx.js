@@ -3,11 +3,11 @@
 
 /* Feuerbälle und Rauch: flache Scheiben, deren Form der Shader aus Rauschen bildet und mit dem Alter zerfrisst */
 class Feuer {
-  constructor(scene, n = 260) {
+  constructor(scene, n = 260, raum = false) {
     this.n = n; this.L = []; const g = new THREE.InstancedBufferGeometry(), p = new THREE.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); g.index = p.index; g.setAttribute('position', p.attributes.position); g.setAttribute('uv', p.attributes.uv);
-    const A = (k, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.a = A('iA', 4); this.b = A('iB', 4); this.c = A('iC', 3); g.instanceCount = 0; this.g = g;
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { n: { value: Feuer.rausch() } },
-      vertexShader: 'attribute vec4 iA,iB;attribute vec3 iC;varying vec2 v;varying vec4 b;varying vec3 c;void main(){v=uv;b=iB;c=iC;float o=cos(iA.w),s=sin(iA.w);vec2 p=mat2(o,s,-s,o)*position.xz*iA.z+iA.xy;gl_Position=projectionMatrix*viewMatrix*vec4(p.x,1.2,p.y,1.);}',
+    const A = (k, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.y = A('iY', 1); this.a = A('iA', 4); this.b = A('iB', 4); this.c = A('iC', 3); g.instanceCount = 0; this.g = g;
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: raum, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { n: { value: Feuer.rausch() } },
+      vertexShader: 'attribute vec4 iA,iB;attribute vec3 iC;attribute float iY;varying vec2 v;varying vec4 b;varying vec3 c;void main(){v=uv;b=iB;c=iC;float o=cos(iA.w),s=sin(iA.w);vec2 p=mat2(o,s,-s,o)*position.xz*iA.z;' + (raum ? 'vec4 q=viewMatrix*vec4(iA.x,iY,iA.y,1.);q.xy+=p;gl_Position=projectionMatrix*q;}' : 'p+=iA.xy;gl_Position=projectionMatrix*viewMatrix*vec4(p.x,iY,p.y,1.);}'),
       fragmentShader: `varying vec2 v;varying vec4 b;varying vec3 c;uniform sampler2D n;void main(){vec2 p=v*2.-1.;float r=length(p),k=b.x;if(r>1.)discard;
         float q=texture2D(n,v*.45+vec2(b.y,b.y*.37)+vec2(0.,k*.07)).r*.6+texture2D(n,v*1.15+vec2(b.y*.7,b.y)-p*k*.14).r*.4;
         float d=smoothstep(1.,.45,r+(1.-q)*.55),e=smoothstep(k*1.02-.3,k*1.02+.1,q+(1.-r)*.2),a=d*e*b.w,h=clamp((1.-k*1.1)*(1.3-r*1.05)*(q*1.9-.18)*b.z,0.,1.5);
@@ -17,11 +17,11 @@ class Feuer {
   /* kachelbares Wolkenrauschen */
   static rausch() { return Tex.make('ek_rausch', 256, 256, (g, W) => { const R = U.rng(77), D = g.createImageData(W, W), f = new Float32Array(W * W); let amp = 1, sum = 0; for (let z = 4; z <= 64; z *= 2) { const G_ = Array.from({ length: z * z }, () => R()); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const u = x / W * z, v = y / W * z, i = u | 0, j = v | 0, a = U.smooth(u - i), b = U.smooth(v - j), q = (m, n) => G_[(n % z) * z + m % z]; f[y * W + x] += amp * U.lerp(U.lerp(q(i, j), q(i + 1, j), a), U.lerp(q(i, j + 1), q(i + 1, j + 1), a), b); } sum += amp; amp *= .56; } for (let i = 0; i < f.length; i++) { const k = U.clamp((f[i] / sum - .5) * 1.9 + .5, 0, 1) * 255; D.data[i * 4] = D.data[i * 4 + 1] = D.data[i * 4 + 2] = k; D.data[i * 4 + 3] = 255; } g.putImageData(D, 0, 0); }); }
   /* o: vx vz Bewegung, d Dauer, s0 s1 Größe, h Hitze (klein = Rauch), al Deckkraft, w Wartezeit */
-  auf(x, z, c, o) { if (this.L.length >= this.n) this.L.shift(); this.L.push(Object.assign({ x, z, c, vx: 0, vz: 0, t: 0, d: .8, s0: 2, s1: 5, h: 1, al: 1, w: 0, r: U.rnd(6.28), vr: U.rnd(-.5, .5), s: U.rnd(9) }, o)); }
+  auf(x, z, c, o) { if (this.L.length >= this.n) this.L.shift(); this.L.push(Object.assign({ x, z, c, y: 1.2, vx: 0, vy: 0, vz: 0, t: 0, d: .8, s0: 2, s1: 5, h: 1, al: 1, w: 0, r: U.rnd(6.28), vr: U.rnd(-.5, .5), s: U.rnd(9) }, o)); }
   schritt(dt) {
     const A = this.a.array, B = this.b.array, C = this.c.array; let j = 0; this.L = this.L.filter(p => p.t < p.d);
-    for (const p of this.L) { if (p.w > 0) { p.w -= dt; continue; } p.t += dt; const k = Math.min(1, p.t / p.d), e = 1 - Math.pow(1 - k, 2.4), b = Math.exp(-dt * 1.6); p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= b; p.vz *= b; A[j * 4] = p.x; A[j * 4 + 1] = p.z; A[j * 4 + 2] = p.s0 + (p.s1 - p.s0) * e; A[j * 4 + 3] = p.r + p.vr * p.t; B[j * 4] = k; B[j * 4 + 1] = p.s; B[j * 4 + 2] = p.h; B[j * 4 + 3] = p.al * Math.min(1, p.t * 30 + .2); C[j * 3] = p.c.r; C[j * 3 + 1] = p.c.g; C[j * 3 + 2] = p.c.b; j++; }
-    this.g.instanceCount = j; this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = true;
+    for (const p of this.L) { if (p.w > 0) { p.w -= dt; continue; } p.t += dt; const k = Math.min(1, p.t / p.d), e = 1 - Math.pow(1 - k, 2.4), b = Math.exp(-dt * 1.6); p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= b; p.vy *= b; p.vz *= b; this.y.array[j] = p.y; A[j * 4] = p.x; A[j * 4 + 1] = p.z; A[j * 4 + 2] = p.s0 + (p.s1 - p.s0) * e; A[j * 4 + 3] = p.r + p.vr * p.t; B[j * 4] = k; B[j * 4 + 1] = p.s; B[j * 4 + 2] = p.h; B[j * 4 + 3] = p.al * Math.min(1, p.t * 30 + .2); C[j * 3] = p.c.r; C[j * 3 + 1] = p.c.g; C[j * 3 + 2] = p.c.b; j++; }
+    this.g.instanceCount = j; this.y.needsUpdate = this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = true;
   }
 }
 
